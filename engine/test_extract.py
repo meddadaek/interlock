@@ -112,6 +112,33 @@ def test_quote_quality():
 
 # ---------------------------------------------------------------- severity
 
+def test_table_row_rejection():
+    print("\ntable rows -- a sentence naming many drugs is a flattened table")
+
+    labels = [{"query_name": d, "rxcui": None, "generic_names": [], "sections": {}}
+              for d in ("rifampin", "warfarin", "telaprevir", "digoxin",
+                        "phenytoin", "verapamil", "quinidine", "simvastatin")]
+    vocab = X.build_vocab(labels)
+
+    # Shape of the rifampin row that produced a false "contraindicated"
+    # rifampin+warfarin claim whose quote was about telaprevir.
+    row = ("Telaprevir Decrease AUC by 92% Warfarin Monitor INR Digoxin "
+           "Decrease exposure Phenytoin Decrease exposure Verapamil Decrease "
+           "exposure Quinidine Decrease exposure Simvastatin Decrease exposure")
+    found = X.find_partners(row, vocab, {"rifampin"}, X.aliases_of("rifampin", vocab))
+    check("table row matches many drugs", len(found) > X.MAX_PARTNERS_PER_SENTENCE, True)
+
+    prose = "Concomitant use of cyclosporine, danazol, or gemfibrozil is contraindicated."
+    small = X.build_vocab([{"query_name": d, "rxcui": None, "generic_names": [],
+                            "sections": {}}
+                           for d in ("cyclosporine", "danazol", "gemfibrozil",
+                                     "simvastatin")])
+    got = X.find_partners(prose, small, {"simvastatin"},
+                          X.aliases_of("simvastatin", small))
+    check("real prose stays under the cap",
+          len(got) <= X.MAX_PARTNERS_PER_SENTENCE, True)
+
+
 def test_severity():
     print("\nseverity -- graded from the label's own words, strongest first")
 
@@ -166,7 +193,7 @@ def test_verbatim_guarantee():
 
 def main() -> int:
     for fn in (test_negation, test_vocab_combination_products, test_quote_quality,
-               test_severity, test_sentence_splitting, test_verbatim_guarantee):
+               test_table_row_rejection, test_severity, test_sentence_splitting, test_verbatim_guarantee):
         fn()
 
     total = len(PASS) + len(FAIL)

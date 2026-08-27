@@ -70,6 +70,11 @@ MECHANISM_CUES = [
     (r"\brenal\b|\bnephrotox", "renal"),
 ]
 
+# Above this many distinct drugs in one sentence, treat it as a flattened
+# interaction table rather than a claim. Real prose tops out around three
+# ("cyclosporine, danazol, or gemfibrozil").
+MAX_PARTNERS_PER_SENTENCE = 4
+
 # Words that look like drug names in our vocabulary but generate noise.
 STOPWORDS = {"aspirin protect", "oxygen", "water", "alcohol", "insulin"}
 
@@ -247,7 +252,19 @@ def extract_from(rec: dict, vocab: dict) -> list[dict]:
             sentence = tidy(raw)
             if not is_usable_quote(sentence) or asserts_no_interaction(sentence):
                 continue
-            for partner in find_partners(sentence, vocab, exclude, self_names):
+            partners = find_partners(sentence, vocab, exclude, self_names)
+
+            # A flattened SPL interaction table becomes one enormous "sentence"
+            # naming every drug in the table. Rifampin's produced a
+            # "contraindicated" rifampin+warfarin claim whose quote was about
+            # telaprevir and hormonal contraceptives. Real prose names a few
+            # drugs at most ("cyclosporine, danazol, or gemfibrozil"); a row
+            # naming this many is a table, and its severity cue belongs to some
+            # other drug entirely.
+            if len(partners) > MAX_PARTNERS_PER_SENTENCE:
+                continue
+
+            for partner in partners:
                 claims.append({
                     "subject": subject,
                     "subject_rxcui": rec.get("rxcui"),
