@@ -1,0 +1,253 @@
+# Most-prescribed generic drugs, used as the ingestion target list.
+# One generic name per line. Comments and blanks ignored.
+# Chosen for prescribing volume and for interaction density -- the
+# anticoagulants, CYP substrates and inhibitors, and renally-cleared
+# agents matter more here than raw script counts.
+
+# --- cardiovascular
+atorvastatin
+simvastatin
+rosuvastatin
+pravastatin
+lovastatin
+ezetimibe
+fenofibrate
+gemfibrozil
+lisinopril
+enalapril
+ramipril
+losartan
+valsartan
+irbesartan
+amlodipine
+nifedipine
+diltiazem
+verapamil
+metoprolol
+atenolol
+bisoprolol
+carvedilol
+propranolol
+labetalol
+hydrochlorothiazide
+chlorthalidone
+furosemide
+bumetanide
+spironolactone
+eplerenone
+clonidine
+hydralazine
+isosorbide mononitrate
+digoxin
+amiodarone
+sotalol
+flecainide
+ivabradine
+sacubitril
+
+# --- anticoagulants and antiplatelets
+warfarin
+apixaban
+rivaroxaban
+dabigatran
+edoxaban
+clopidogrel
+ticagrelor
+prasugrel
+aspirin
+enoxaparin
+heparin
+
+# --- endocrine
+metformin
+glipizide
+glyburide
+glimepiride
+sitagliptin
+linagliptin
+empagliflozin
+dapagliflozin
+canagliflozin
+pioglitazone
+insulin glargine
+insulin lispro
+liraglutide
+semaglutide
+levothyroxine
+methimazole
+propylthiouracil
+alendronate
+risedronate
+denosumab
+
+# --- gastrointestinal
+omeprazole
+esomeprazole
+pantoprazole
+lansoprazole
+famotidine
+sucralfate
+ondansetron
+metoclopramide
+promethazine
+dicyclomine
+mesalamine
+loperamide
+polyethylene glycol
+
+# --- infection
+amoxicillin
+amoxicillin and clavulanate potassium
+penicillin v potassium
+cephalexin
+cefdinir
+ceftriaxone
+azithromycin
+clarithromycin
+erythromycin
+doxycycline
+minocycline
+ciprofloxacin
+levofloxacin
+moxifloxacin
+trimethoprim and sulfamethoxazole
+nitrofurantoin
+metronidazole
+clindamycin
+vancomycin
+linezolid
+rifampin
+isoniazid
+fluconazole
+itraconazole
+voriconazole
+terbinafine
+nystatin
+acyclovir
+valacyclovir
+oseltamivir
+
+# --- neurology and psychiatry
+sertraline
+escitalopram
+citalopram
+fluoxetine
+paroxetine
+venlafaxine
+duloxetine
+bupropion
+mirtazapine
+trazodone
+amitriptyline
+nortriptyline
+buspirone
+lithium carbonate
+quetiapine
+risperidone
+olanzapine
+aripiprazole
+ziprasidone
+haloperidol
+lamotrigine
+levetiracetam
+valproate sodium
+divalproex sodium
+carbamazepine
+oxcarbazepine
+phenytoin
+topiramate
+zonisamide
+phenobarbital
+gabapentin
+pregabalin
+alprazolam
+lorazepam
+clonazepam
+diazepam
+zolpidem
+donepezil
+memantine
+carbidopa and levodopa
+ropinirole
+pramipexole
+sumatriptan
+rizatriptan
+methylphenidate
+amphetamine
+atomoxetine
+
+# --- analgesia
+ibuprofen
+naproxen
+meloxicam
+diclofenac
+celecoxib
+indomethacin
+ketorolac
+acetaminophen
+tramadol
+oxycodone
+hydrocodone and acetaminophen
+morphine
+fentanyl
+methadone
+buprenorphine
+naloxone
+cyclobenzaprine
+baclofen
+tizanidine
+colchicine
+allopurinol
+febuxostat
+
+# --- respiratory and allergy
+albuterol
+levalbuterol
+ipratropium
+tiotropium
+umeclidinium
+fluticasone
+budesonide
+mometasone
+montelukast
+theophylline
+cetirizine
+loratadine
+fexofenadine
+diphenhydramine
+hydroxyzine
+prednisone
+prednisolone
+methylprednisolone
+dexamethasone
+hydrocortisone
+
+# --- immunology and oncology
+methotrexate
+hydroxychloroquine
+sulfasalazine
+azathioprine
+mycophenolate mofetil
+tacrolimus
+cyclosporine
+sirolimus
+leflunomide
+tamoxifen
+anastrozole
+letrozole
+bicalutamide
+
+# --- urology and other
+tamsulosin
+finasteride
+dutasteride
+oxybutynin
+tolterodine
+sildenafil
+tadalafil
+potassium chloride
+ferrous sulfate
+folic acid
+cyanocobalamin
+cholecalciferol
+warfarin sodium

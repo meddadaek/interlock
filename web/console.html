@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interlock — Review Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">Interlock</span>
+      <span class="brand-sub">Review Console</span>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="topbar-right">
+      <div class="policy-chip" id="policy-chip"></div>
+      <div class="who">
+        <span class="who-name">Dr. A. Meddad</span>
+        <span class="who-role">Reviewing clinician</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="disclaimer" role="note">
+    <strong>Research and evaluation tool.</strong> Interlock does not make clinical decisions.
+    Every finding is shown with its source text so the reviewing clinician assesses the label directly.
+    <strong>Demo:</strong> patient cases are synthetic; evidence quotes are real FDA label text.
+  </div>
+
+  <main class="workspace">
+
+    <section class="queue" aria-label="Review queue">
+      <div class="queue-head">
+        <h2>Queue</h2>
+        <div class="filters" id="filters" role="tablist">
+          <button class="filter is-active" data-filter="pending">Pending</button>
+          <button class="filter" data-filter="all">All</button>
+          <button class="filter" data-filter="decided">Decided</button>
+        </div>
+      </div>
+      <ul class="queue-list" id="queue-list"></ul>
+    </section>
+
+    <section class="detail" id="detail" aria-live="polite"></section>
+
+  </main>
+</div>
+
+<template id="tpl-empty">
+  <div class="empty">
+    <div class="empty-mark"></div>
+    <p>Select a proposal to review.</p>
+  </div>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>

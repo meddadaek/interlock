@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interlock — Review Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Interlock — Review Console
+   Design language carried from Vanoy: near-black surfaces,
+   hairline grid, editorial serif + technical mono.
+
+   One deliberate change: the acid green is no longer a decorative
+   brand accent. In a clinical tool colour must mean something, so
+   green now means CLEARED, and severity owns its own scale.
+   ============================================================ */
+
+:root {
+  --bg:            #0A0A0B;
+  --surface:       #0F0F11;
+  --raised:        #151519;
+  --raised-2:      #1B1B20;
+
+  --line:          rgba(255,255,255,0.075);
+  --line-strong:   rgba(255,255,255,0.14);
+
+  --text:          #F2F2F0;
+  --text-2:        #93938C;
+  --text-3:        #5C5C57;
+
+  --cleared:       #A3FF12;
+  --contraindicated: #FF4D4D;
+  --major:         #FF9F0A;
+  --moderate:      #FFD60A;
+  --minor:         #7C9BB8;
+
+  --sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --serif: 'Playfair Display', ui-serif, Georgia, serif;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ---------------------------------------------------------- topbar */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 0 24px;
+  height: 60px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(10,10,11,0.82);
+  backdrop-filter: blur(14px);
+  position: sticky; top: 0; z-index: 40;
+}
+
+.brand { display: flex; align-items: baseline; gap: 10px; flex-shrink: 0; }
+
+.mark {
+  width: 9px; height: 9px; border-radius: 2px;
+  background: var(--cleared);
+  align-self: center;
+  box-shadow: 0 0 14px rgba(163,255,18,0.55);
+}
+
+.brand-name { font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+
+.brand-sub {
+  font-family: var(--mono); font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: 0.14em; color: var(--text-3);
+}
+
+.stats { display: flex; gap: 4px; margin-left: auto; }
+
+.stat {
+  display: flex; flex-direction: column; align-items: flex-start;
+  padding: 4px 16px; border-left: 1px solid var(--line);
+}
+.stat:first-child { border-left: 0; }
+
+.stat-n { font-family: var(--mono); font-size: 17px; line-height: 1.1; font-weight: 500; }
+.stat-l {
+  font-family: var(--mono); font-size: 9.5px; text-transform: uppercase;
+  letter-spacing: 0.13em; color: var(--text-3); margin-top: 3px;
+}
+.stat-n.is-block { color: var(--contraindicated); }
+.stat-n.is-review { color: var(--major); }
+.stat-n.is-allow { color: var(--cleared); }
+
+.topbar-right { display: flex; align-items: center; gap: 20px; margin-left: 20px; }
+
+.policy-chip {
+  font-family: var(--mono); font-size: 10.5px; color: var(--text-2);
+  border: 1px solid var(--line); border-radius: 3px; padding: 5px 10px;
+  white-space: nowrap;
+}
+.policy-chip b { color: var(--text); font-weight: 500; }
+
+.who { display: flex; flex-direction: column; line-height: 1.3; }
+.who-name { font-size: 13px; font-weight: 500; }
+.who-role {
+  font-family: var(--mono); font-size: 9.5px; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--text-3);
+}
+
+/* ---------------------------------------------------------- disclaimer */
+
+.disclaimer {
+  padding: 9px 24px;
+  font-size: 12px;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    -45deg, transparent, transparent 7px,
+    rgba(255,255,255,0.014) 7px, rgba(255,255,255,0.014) 14px
+  );
+}
+.disclaimer strong { color: var(--text); font-weight: 500; }
+
+/* ---------------------------------------------------------- workspace */
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(340px, 400px) 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------------------------------------------------------- queue */
+
+.queue {
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  background: var(--surface);
+  min-height: 0;
+}
+
+.queue-head {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.queue-head h2 {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.15em; color: var(--text-3);
+  margin-bottom: 12px;
+}
+
+.filters { display: flex; gap: 6px; }
+
+.filter {
+  font-family: var(--mono); font-size: 11px;
+  background: transparent; color: var(--text-3);
+  border: 1px solid var(--line); border-radius: 3px;
+  padding: 4px 11px; cursor: pointer;
+  transition: color .18s var(--ease), border-color .18s var(--ease), background .18s var(--ease);
+}
+.filter:hover { color: var(--text-2); border-color: var(--line-strong); }
+.filter.is-active { color: var(--bg); background: var(--text); border-color: var(--text); }
+
+.queue-list { list-style: none; overflow-y: auto; flex: 1; }
+
+.qi {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  position: relative;
+  transition: background .16s var(--ease);
+  animation: rise .42s var(--ease) both;
+}
+.qi:hover { background: rgba(255,255,255,0.022); }
+
+.qi::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: transparent; transition: background .18s var(--ease);
+}
+.qi.is-selected { background: rgba(255,255,255,0.038); }
+.qi.is-selected::before { background: var(--text); }
+
+.qi-top { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+
+.qi-action { font-size: 13.5px; font-weight: 500; flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.qi-time { font-family: var(--mono); font-size: 10px; color: var(--text-3); flex-shrink: 0; }
+
+.qi-meta {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 10.5px; color: var(--text-3);
+}
+.qi-ref { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qi-dot { opacity: .4; }
+
+.qi.is-decided { opacity: .5; }
+
+/* ---------------------------------------------------------- verdict chips */
+
+.verdict {
+  font-family: var(--mono); font-size: 9.5px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.11em;
+  padding: 3px 8px; border-radius: 3px; flex-shrink: 0;
+  border: 1px solid;
+}
+.verdict[data-v="block"]  { color: var(--contraindicated); border-color: rgba(255,77,77,0.4);  background: rgba(255,77,77,0.09); }
+.verdict[data-v="review"] { color: var(--major);           border-color: rgba(255,159,10,0.4); background: rgba(255,159,10,0.09); }
+.verdict[data-v="allow"]  { color: var(--cleared);         border-color: rgba(163,255,18,0.35); background: rgba(163,255,18,0.07); }
+
+/* ---------------------------------------------------------- detail */
+
+.detail { overflow-y: auto; min-height: 0; }
+
+.empty {
+  height: 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 18px;
+  color: var(--text-3);
+}
+.empty-mark {
+  width: 40px; height: 40px; border: 1px solid var(--line-strong);
+  border-radius: 4px; position: relative;
+}
+.empty-mark::after {
+  content: ''; position: absolute; inset: 13px;
+  border: 1px solid var(--line-strong); border-radius: 2px;
+}
+
+.d-inner { padding: 28px 34px 60px; max-width: 900px; animation: rise .45s var(--ease) both; }
+
+.d-head { padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+
+.d-eyebrow {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  font-family: var(--mono); font-size: 10.5px; color: var(--text-3);
+}
+
+.d-title { font-family: var(--serif); font-size: 30px; font-weight: 500;
+  letter-spacing: -0.015em; line-height: 1.18; margin-bottom: 8px; }
+.d-title em { font-style: normal; color: var(--major); }
+
+.d-rationale { color: var(--text-2); font-size: 13.5px; max-width: 62ch; }
+.d-rationale span {
+  font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--text-3); display: block; margin-bottom: 4px;
+}
+
+/* --------------------------------------------------------- section */
+
+.sec { margin-top: 30px; }
+
+.sec-h {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+.sec-h h3 {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.15em; color: var(--text-3);
+}
+.sec-h .rule { flex: 1; height: 1px; background: var(--line); }
+.sec-h .count { font-family: var(--mono); font-size: 10.5px; color: var(--text-3); }
+
+/* --------------------------------------------------------- patient ctx */
+
+.ctx { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px,1fr)); gap: 1px;
+  background: var(--line); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+
+.ctx-cell { background: var(--surface); padding: 11px 14px; }
+.ctx-k {
+  font-family: var(--mono); font-size: 9.5px; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--text-3); margin-bottom: 4px;
+}
+.ctx-v { font-family: var(--mono); font-size: 13px; }
+.ctx-v.is-flag { color: var(--major); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chip {
+  font-family: var(--mono); font-size: 11px; color: var(--text-2);
+  border: 1px solid var(--line); border-radius: 3px; padding: 4px 9px;
+  background: var(--surface);
+}
+.chip.is-allergy { color: var(--contraindicated); border-color: rgba(255,77,77,0.32); background: rgba(255,77,77,0.06); }
+.chip b { color: var(--text); font-weight: 500; }
+.chips-label {
+  font-family: var(--mono); font-size: 9.5px; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--text-3); margin-top: 16px; margin-bottom: 2px;
+}
+
+/* --------------------------------------------------------- findings */
+
+.finding {
+  border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface); margin-bottom: 12px; overflow: hidden;
+  animation: rise .45s var(--ease) both;
+}
+
+.finding-bar { height: 2px; }
+.finding[data-sev="contraindicated"] .finding-bar { background: var(--contraindicated); }
+.finding[data-sev="major"]           .finding-bar { background: var(--major); }
+.finding[data-sev="moderate"]        .finding-bar { background: var(--moderate); }
+.finding[data-sev="minor"]           .finding-bar { background: var(--minor); }
+
+.finding-body { padding: 16px 18px; }
+
+.finding-top { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; flex-wrap: wrap; }
+
+.sev {
+  font-family: var(--mono); font-size: 9.5px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.11em;
+  padding: 3px 8px; border-radius: 3px; border: 1px solid;
+}
+.finding[data-sev="contraindicated"] .sev { color: var(--contraindicated); border-color: rgba(255,77,77,0.4); background: rgba(255,77,77,0.09); }
+.finding[data-sev="major"]           .sev { color: var(--major); border-color: rgba(255,159,10,0.4); background: rgba(255,159,10,0.09); }
+.finding[data-sev="moderate"]        .sev { color: var(--moderate); border-color: rgba(255,214,10,0.35); background: rgba(255,214,10,0.08); }
+.finding[data-sev="minor"]           .sev { color: var(--minor); border-color: rgba(124,155,184,0.35); background: rgba(124,155,184,0.08); }
+
+.ftype {
+  font-family: var(--mono); font-size: 10px; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 0.1em;
+}
+
+.triage { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+.triage-label {
+  font-family: var(--mono); font-size: 9.5px; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 0.1em;
+}
+.triage-bar { width: 46px; height: 3px; background: var(--raised-2); border-radius: 2px; overflow: hidden; }
+.triage-fill { height: 100%; background: var(--text-2); }
+.triage-n { font-family: var(--mono); font-size: 11px; color: var(--text-2); }
+.triage.is-unlearned .triage-n::after {
+  content: '*'; color: var(--text-3);
+}
+
+.finding-summary { font-size: 14.5px; line-height: 1.5; margin-bottom: 12px; }
+
+.subjects { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.subject {
+  font-family: var(--mono); font-size: 11px;
+  border: 1px solid var(--line-strong); border-radius: 3px;
+  padding: 3px 8px; background: var(--raised);
+}
+
+.mgmt {
+  border-left: 2px solid var(--line-strong);
+  padding: 2px 0 2px 12px; margin-bottom: 16px;
+}
+.mgmt-l {
+  font-family: var(--mono); font-size: 9.5px; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--text-3); margin-bottom: 3px;
+}
+.mgmt-t { font-size: 13.5px; color: var(--text-2); }
+
+/* --------------------------------------------------------- evidence: the hero */
+
+.evidence {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 14px 16px;
+  margin-top: 10px;
+}
+.ev-head {
+  display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px;
+  font-family: var(--mono); font-size: 10px; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 0.11em;
+}
+.ev-verbatim {
+  color: var(--cleared); border: 1px solid rgba(163,255,18,0.3);
+  background: rgba(163,255,18,0.07); border-radius: 2px;
+  padding: 1px 6px; letter-spacing: 0.1em;
+}
+.ev-quote {
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.65;
+  color: var(--text); border-left: 2px solid var(--line-strong);
+  padding-left: 13px;
+}
+.ev-foot {
+  display: flex; align-items: center; gap: 8px; margin-top: 11px;
+  font-family: var(--mono); font-size: 10.5px; color: var(--text-3);
+  flex-wrap: wrap;
+}
+.ev-src { color: var(--text-2); }
+.ev-link { color: var(--text-2); text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+.ev-link:hover { color: var(--cleared); border-color: var(--cleared); }
+
+/* --------------------------------------------------------- suppressed */
+
+.suppressed {
+  margin-top: 14px; border: 1px dashed var(--line-strong); border-radius: 4px;
+  padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+}
+.sup-n {
+  font-family: var(--mono); font-size: 19px; color: var(--text-2); line-height: 1;
+}
+.sup-t { font-size: 12.5px; color: var(--text-2); flex: 1; }
+.sup-t b { color: var(--text); font-weight: 500; }
+.sup-btn {
+  font-family: var(--mono); font-size: 10.5px; color: var(--text-2);
+  background: transparent; border: 1px solid var(--line-strong);
+  border-radius: 3px; padding: 5px 11px; cursor: pointer;
+  transition: color .16s var(--ease), border-color .16s var(--ease);
+}
+.sup-btn:hover { color: var(--text); border-color: var(--text-2); }
+
+/* --------------------------------------------------------- cleared state */
+
+.cleared-panel {
+  border: 1px solid rgba(163,255,18,0.22);
+  background: rgba(163,255,18,0.035);
+  border-radius: 5px; padding: 20px 22px;
+  display: flex; align-items: center; gap: 16px;
+}
+.cleared-mark {
+  width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%;
+  border: 1px solid rgba(163,255,18,0.45);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--cleared); font-size: 15px;
+}
+.cleared-t { font-size: 14px; }
+.cleared-t span { display: block; color: var(--text-2); font-size: 12.5px; margin-top: 3px; }
+
+/* --------------------------------------------------------- decision */
+
+.decision-bar {
+  margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--line);
+}
+
+.reason-input {
+  width: 100%; background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 4px;
+  padding: 11px 13px; font-family: var(--sans); font-size: 13.5px;
+  resize: vertical; min-height: 62px; margin-bottom: 14px;
+  transition: border-color .18s var(--ease);
+}
+.reason-input:focus { outline: none; border-color: var(--line-strong); }
+.reason-input::placeholder { color: var(--text-3); }
+
+.actions { display: flex; gap: 9px; flex-wrap: wrap; }
+
+.btn {
+  font-family: var(--sans); font-size: 13px; font-weight: 500;
+  padding: 9px 18px; border-radius: 4px; cursor: pointer;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--text);
+  transition: all .18s var(--ease);
+}
+.btn:hover { border-color: var(--text-2); }
+.btn-approve { background: var(--cleared); border-color: var(--cleared); color: #0A0A0B; }
+.btn-approve:hover { filter: brightness(1.08); border-color: var(--cleared); }
+.btn-deny { color: var(--contraindicated); border-color: rgba(255,77,77,0.4); }
+.btn-deny:hover { background: rgba(255,77,77,0.09); border-color: var(--contraindicated); }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+
+.signal-note {
+  margin-top: 13px; font-family: var(--mono); font-size: 10.5px;
+  color: var(--text-3); line-height: 1.6;
+}
+
+/* --------------------------------------------------------- decided */
+
+.decided-panel {
+  margin-top: 32px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface); padding: 18px 20px;
+}
+.dp-top { display: flex; align-items: center; gap: 9px; margin-bottom: 11px; }
+.dp-verdict {
+  font-family: var(--mono); font-size: 9.5px; text-transform: uppercase;
+  letter-spacing: 0.11em; padding: 3px 8px; border-radius: 3px; border: 1px solid;
+}
+.dp-verdict[data-d="deny"] { color: var(--contraindicated); border-color: rgba(255,77,77,0.4); background: rgba(255,77,77,0.09); }
+.dp-verdict[data-d="approve"] { color: var(--cleared); border-color: rgba(163,255,18,0.35); background: rgba(163,255,18,0.07); }
+.dp-who { font-family: var(--mono); font-size: 10.5px; color: var(--text-3); }
+.dp-reason { font-size: 13.5px; color: var(--text-2); }
+
+/* --------------------------------------------------------- misc */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(7px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.09); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.16); }
+
+@media (max-width: 900px) {
+  .workspace { grid-template-columns: 1fr; }
+  .queue { border-right: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
+  .stats { display: none; }
+  .d-inner { padding: 22px 20px 50px; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">Interlock</span>
+      <span class="brand-sub">Review Console</span>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="topbar-right">
+      <div class="policy-chip" id="policy-chip"></div>
+      <div class="who">
+        <span class="who-name">Dr. A. Meddad</span>
+        <span class="who-role">Reviewing clinician</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="disclaimer" role="note">
+    <strong>Research and evaluation tool.</strong> Interlock does not make clinical decisions.
+    Every finding is shown with its source text so the reviewing clinician assesses the label directly.
+    <strong>Demo:</strong> patient cases are synthetic; evidence quotes are real FDA label text.
+  </div>
+
+  <main class="workspace">
+
+    <section class="queue" aria-label="Review queue">
+      <div class="queue-head">
+        <h2>Queue</h2>
+        <div class="filters" id="filters" role="tablist">
+          <button class="filter is-active" data-filter="pending">Pending</button>
+          <button class="filter" data-filter="all">All</button>
+          <button class="filter" data-filter="decided">Decided</button>
+        </div>
+      </div>
+      <ul class="queue-list" id="queue-list"></ul>
+    </section>
+
+    <section class="detail" id="detail" aria-live="polite"></section>
+
+  </main>
+</div>
+
+<template id="tpl-empty">
+  <div class="empty">
+    <div class="empty-mark"></div>
+    <p>Select a proposal to review.</p>
+  </div>
+</template>
+
+<script>
+/* ============================================================
+   Interlock — Review Console
+
+   Reads the response contract defined in /contracts/README.md.
+   Today that comes from mock/queue.json. When the Check Engine
+   exists, change SOURCE to the gateway URL and nothing else moves.
+   ============================================================ */
+
+const EMBEDDED = {
+  "generated_at": "2026-08-27T12:00:00Z",
+  "note": "Mock data. Evidence quotes are REAL text pulled from openFDA drug labels. Patient cases are synthetic.",
+  "policy": {
+    "id": "default-v1",
+    "auto_allow_at_or_below": "minor",
+    "block_at": "contraindicated"
+  },
+  "proposals": [
+    {
+      "proposal_id": "prp_8f3a",
+      "received_at": "2026-08-27T11:52:14Z",
+      "status": "pending",
+      "verdict": "block",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-4b71e0",
+      "patient_context": {
+        "age_years": 71,
+        "sex": "M",
+        "weight_kg": 88,
+        "egfr": 24,
+        "allergies": [],
+        "current_medications": [
+          { "name": "amlodipine", "rxcui": "17767", "dose": "5 mg", "frequency": "daily" },
+          { "name": "atorvastatin", "rxcui": "83367", "dose": "20 mg", "frequency": "nightly" }
+        ],
+        "conditions": ["type 2 diabetes mellitus", "CKD stage 4", "hypertension"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "metformin", "rxcui": "6809" },
+        "dose": "1000 mg",
+        "frequency": "twice daily",
+        "duration_days": 90
+      },
+      "rationale": "HbA1c 8.4% on lifestyle measures alone; first-line oral agent indicated.",
+      "suppressed_count": 0,
+      "findings": [
+        {
+          "id": "fnd_c012",
+          "type": "contraindication",
+          "severity": "contraindicated",
+          "summary": "Metformin is contraindicated below eGFR 30. This patient's eGFR is 24.",
+          "subjects": ["metformin"],
+          "management": "Do not initiate. Consider an agent that does not require renal clearance.",
+          "triage_score": 0.99,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - metformin-containing product, section 4 Contraindications",
+              "spl_set_id": "0098dec4-f0e5-45d5-8aa4-5d0faf9ab142",
+              "quote": "Severe renal impairment: (eGFR below 30 mL/min/1.73 m 2 )",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0098dec4-f0e5-45d5-8aa4-5d0faf9ab142"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_2c91",
+      "received_at": "2026-08-27T11:47:03Z",
+      "status": "pending",
+      "verdict": "review",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-9f2c41",
+      "patient_context": {
+        "age_years": 74,
+        "sex": "F",
+        "weight_kg": 62,
+        "egfr": 58,
+        "allergies": [],
+        "current_medications": [
+          { "name": "warfarin", "rxcui": "11289", "dose": "5 mg", "frequency": "daily" },
+          { "name": "bisoprolol", "rxcui": "19484", "dose": "2.5 mg", "frequency": "daily" }
+        ],
+        "conditions": ["atrial fibrillation", "candidal esophagitis"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "fluconazole", "rxcui": "4450" },
+        "dose": "200 mg",
+        "frequency": "daily",
+        "duration_days": 14
+      },
+      "rationale": "Candidal esophagitis confirmed on endoscopy. Fluconazole is first-line.",
+      "suppressed_count": 2,
+      "findings": [
+        {
+          "id": "fnd_a3f1",
+          "type": "interaction",
+          "severity": "major",
+          "summary": "Fluconazole inhibits CYP2C9, increasing warfarin exposure and bleeding risk.",
+          "subjects": ["fluconazole", "warfarin"],
+          "management": "Monitor INR closely during and after the course; consider empiric warfarin dose reduction.",
+          "triage_score": 0.94,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - FLUCONAZOLE, Drug Interactions",
+              "spl_set_id": "01df20c4-7b94-044e-e063-6394a90a406a",
+              "quote": "Warfarin: There was a significant increase in prothrombin time response (area under the prothrombin time-time curve) following a single dose of warfarin (15 mg) administered to 13 normal male volunteers following oral fluconazole 200 mg administered daily for 14 days as compared to the administration of warfarin alone.",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=01df20c4-7b94-044e-e063-6394a90a406a"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_5e07",
+      "received_at": "2026-08-27T11:31:55Z",
+      "status": "pending",
+      "verdict": "review",
+      "agent": { "id": "agt_triage_bot", "name": "Triage Bot", "model": "claude-sonnet-5" },
+      "patient_ref": "mrn-hash-1de882",
+      "patient_context": {
+        "age_years": 61,
+        "sex": "M",
+        "weight_kg": 94,
+        "egfr": 76,
+        "allergies": [],
+        "current_medications": [
+          { "name": "simvastatin", "rxcui": "36567", "dose": "40 mg", "frequency": "nightly" },
+          { "name": "aspirin", "rxcui": "1191", "dose": "81 mg", "frequency": "daily" }
+        ],
+        "conditions": ["hyperlipidemia", "community-acquired pneumonia"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "clarithromycin", "rxcui": "21212" },
+        "dose": "500 mg",
+        "frequency": "twice daily",
+        "duration_days": 7
+      },
+      "rationale": "Atypical coverage for community-acquired pneumonia.",
+      "suppressed_count": 1,
+      "findings": [
+        {
+          "id": "fnd_b77d",
+          "type": "interaction",
+          "severity": "contraindicated",
+          "summary": "Clarithromycin is a strong CYP3A4 inhibitor. Concomitant use with simvastatin is contraindicated - marked rhabdomyolysis risk.",
+          "subjects": ["clarithromycin", "simvastatin"],
+          "management": "Suspend simvastatin for the duration of the course, or select a non-macrolide (e.g. doxycycline).",
+          "triage_score": 0.97,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - SIMVASTATIN, section 4 Contraindications",
+              "spl_set_id": "00896fff-081d-4553-be8c-1999a8a73dda",
+              "quote": "Simvastatin is contraindicated in the following conditions: Concomitant use of strong CYP3A4 inhibitors (select azole anti-fungals, macrolide antibiotics, anti-viral medications, and nefazodone)",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00896fff-081d-4553-be8c-1999a8a73dda"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_a14b",
+      "received_at": "2026-08-27T11:18:40Z",
+      "status": "pending",
+      "verdict": "review",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-77a903",
+      "patient_context": {
+        "age_years": 68,
+        "sex": "F",
+        "weight_kg": 70,
+        "egfr": 41,
+        "allergies": [],
+        "current_medications": [
+          { "name": "lisinopril", "rxcui": "29046", "dose": "20 mg", "frequency": "daily" },
+          { "name": "potassium chloride", "rxcui": "8591", "dose": "20 mEq", "frequency": "daily" },
+          { "name": "furosemide", "rxcui": "4603", "dose": "40 mg", "frequency": "daily" }
+        ],
+        "conditions": ["heart failure with reduced ejection fraction", "CKD stage 3b"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "spironolactone", "rxcui": "9997" },
+        "dose": "25 mg",
+        "frequency": "daily",
+        "duration_days": 90
+      },
+      "rationale": "Guideline-directed therapy for HFrEF; mortality benefit.",
+      "suppressed_count": 0,
+      "findings": [
+        {
+          "id": "fnd_e551",
+          "type": "interaction",
+          "severity": "major",
+          "summary": "Triple hyperkalemia risk: spironolactone added to an ACE inhibitor plus potassium supplement, with eGFR 41.",
+          "subjects": ["spironolactone", "lisinopril", "potassium chloride"],
+          "management": "Check serum potassium before initiation and at one week. Consider stopping the potassium supplement first.",
+          "triage_score": 0.88,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - SPIRONOLACTONE, section 4 Contraindications",
+              "spl_set_id": "08738ad4-1607-4d55-af71-6790477353bd",
+              "quote": "Spironolactone is contraindicated in the patients with: Hyperkalemia Addison's disease Concomitant use of eplerenone",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=08738ad4-1607-4d55-af71-6790477353bd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_7d22",
+      "received_at": "2026-08-27T10:59:12Z",
+      "status": "pending",
+      "verdict": "block",
+      "agent": { "id": "agt_triage_bot", "name": "Triage Bot", "model": "claude-sonnet-5" },
+      "patient_ref": "mrn-hash-c40b18",
+      "patient_context": {
+        "age_years": 34,
+        "sex": "F",
+        "weight_kg": 58,
+        "egfr": 102,
+        "allergies": [
+          { "substance": "penicillin", "reaction": "anaphylaxis", "severity": "severe" }
+        ],
+        "current_medications": [],
+        "conditions": ["acute sinusitis"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "amoxicillin/clavulanate", "rxcui": "19711" },
+        "dose": "875 mg",
+        "frequency": "twice daily",
+        "duration_days": 10
+      },
+      "rationale": "Standard first-line for bacterial sinusitis.",
+      "suppressed_count": 0,
+      "findings": [
+        {
+          "id": "fnd_f209",
+          "type": "allergy",
+          "severity": "contraindicated",
+          "summary": "Documented penicillin anaphylaxis. Amoxicillin/clavulanate is a penicillin-class agent.",
+          "subjects": ["amoxicillin/clavulanate", "penicillin"],
+          "management": "Do not administer. Select a non-beta-lactam alternative (e.g. doxycycline).",
+          "triage_score": 1.0,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "Patient allergy record - severity: severe, reaction: anaphylaxis",
+              "spl_set_id": null,
+              "quote": "penicillin - anaphylaxis (severe)",
+              "url": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_3b60",
+      "received_at": "2026-08-27T10:41:27Z",
+      "status": "pending",
+      "verdict": "allow",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-2ab655",
+      "patient_context": {
+        "age_years": 45,
+        "sex": "M",
+        "weight_kg": 81,
+        "egfr": 94,
+        "allergies": [],
+        "current_medications": [
+          { "name": "omeprazole", "rxcui": "7646", "dose": "20 mg", "frequency": "daily" }
+        ],
+        "conditions": ["gastroesophageal reflux disease", "cellulitis"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "cephalexin", "rxcui": "2231" },
+        "dose": "500 mg",
+        "frequency": "four times daily",
+        "duration_days": 7
+      },
+      "rationale": "Uncomplicated cellulitis, no MRSA risk factors.",
+      "suppressed_count": 3,
+      "findings": []
+    },
+    {
+      "proposal_id": "prp_9c45",
+      "received_at": "2026-08-27T09:14:08Z",
+      "status": "decided",
+      "verdict": "review",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-88f1d2",
+      "patient_context": {
+        "age_years": 79,
+        "sex": "F",
+        "weight_kg": 54,
+        "egfr": 49,
+        "allergies": [],
+        "current_medications": [
+          { "name": "warfarin", "rxcui": "11289", "dose": "3 mg", "frequency": "daily" }
+        ],
+        "conditions": ["atrial fibrillation", "osteoarthritis"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "ibuprofen", "rxcui": "5640" },
+        "dose": "400 mg",
+        "frequency": "three times daily as needed",
+        "duration_days": 14
+      },
+      "rationale": "Knee osteoarthritis pain not controlled by paracetamol.",
+      "suppressed_count": 1,
+      "findings": [
+        {
+          "id": "fnd_d883",
+          "type": "interaction",
+          "severity": "major",
+          "summary": "NSAID added to warfarin in a 79-year-old: additive GI bleeding risk.",
+          "subjects": ["ibuprofen", "warfarin"],
+          "management": "Prefer topical NSAID or continue paracetamol. If oral NSAID is unavoidable, co-prescribe a PPI.",
+          "triage_score": 0.91,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - IBUPROFEN, Warnings",
+              "spl_set_id": "00872852-680a-41b3-901b-b991b12a176d",
+              "quote": "Other factors that increase the risk of GI bleeding in patients treated with NSAIDs include concomitant use of oral corticosteroids or anticoagulants, longer duration of NSAID therapy, smoking, use of alcohol, older age, and poor general health status.",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00872852-680a-41b3-901b-b991b12a176d"
+            }
+          ]
+        }
+      ],
+      "decision": {
+        "decision": "deny",
+        "clinician_id": "clin_7742",
+        "clinician_name": "Dr. A. Meddad",
+        "reason": "Topical diclofenac trialled instead. Oral NSAID not acceptable on warfarin at this age.",
+        "decided_at": "2026-08-27T09:22:41Z",
+        "finding_responses": [{ "finding_id": "fnd_d883", "acted_on": true }]
+      }
+    }
+  ]
+};
+const SOURCE = null;
+
+const state = {
+  proposals: [],
+  policy: null,
+  selectedId: null,
+  filter: 'pending',
+  showSuppressed: {},
+};
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const SEV_ORDER = { contraindicated: 4, major: 3, moderate: 2, minor: 1 };
+
+function timeAgo(iso) {
+  const then = new Date(iso).getTime();
+  const mins = Math.max(0, Math.round((Date.parse('2026-08-27T12:00:00Z') - then) / 60000));
+  if (mins < 1) return 'now';
+  if (mins < 60) return mins + 'm ago';
+  const h = Math.floor(mins / 60);
+  return h < 24 ? h + 'h ago' : Math.floor(h / 24) + 'd ago';
+}
+
+function actionLabel(p) {
+  const a = p.proposed_action;
+  return `${a.type === 'prescribe' ? 'Prescribe' : a.type} ${a.drug.name} ${a.dose}`;
+}
+
+/* ---------------------------------------------------------- load */
+
+async function load() {
+  const data = EMBEDDED;
+
+  state.proposals = data.proposals || [];
+  state.policy = data.policy || null;
+
+  renderStats();
+  renderPolicy();
+  renderQueue();
+  $('#detail').innerHTML = $('#tpl-empty').innerHTML;
+}
+
+/* ---------------------------------------------------------- topbar */
+
+function renderStats() {
+  const n = (v) => state.proposals.filter(
+    (p) => p.verdict === v && p.status === 'pending').length;
+
+  $('#stats').innerHTML = `
+    <div class="stat"><span class="stat-n is-block">${n('block')}</span><span class="stat-l">Blocked</span></div>
+    <div class="stat"><span class="stat-n is-review">${n('review')}</span><span class="stat-l">Awaiting review</span></div>
+    <div class="stat"><span class="stat-n is-allow">${n('allow')}</span><span class="stat-l">Cleared</span></div>
+    <div class="stat"><span class="stat-n">${state.proposals.reduce((s, p) => s + (p.suppressed_count || 0), 0)}</span><span class="stat-l">Suppressed</span></div>`;
+}
+
+function renderPolicy() {
+  if (!state.policy) return;
+  $('#policy-chip').innerHTML =
+    `policy <b>${esc(state.policy.id)}</b> &middot; auto-allow &le; ${esc(state.policy.auto_allow_at_or_below)}`;
+}
+
+/* ---------------------------------------------------------- queue */
+
+function visibleProposals() {
+  const list = state.proposals.filter((p) =>
+    state.filter === 'all' ? true :
+    state.filter === 'pending' ? p.status === 'pending' :
+    p.status === 'decided');
+
+  // Highest-severity, highest-triage first — the queue is itself a triage device.
+  return list.sort((a, b) => {
+    const top = (p) => Math.max(0, ...(p.findings || []).map((f) => SEV_ORDER[f.severity] || 0));
+    const ts  = (p) => Math.max(0, ...(p.findings || []).map((f) => f.triage_score || 0));
+    return (top(b) - top(a)) || (ts(b) - ts(a)) ||
+           (Date.parse(b.received_at) - Date.parse(a.received_at));
+  });
+}
+
+function renderQueue() {
+  const list = visibleProposals();
+
+  $('#queue-list').innerHTML = list.length ? list.map((p, i) => `
+    <li class="qi ${p.proposal_id === state.selectedId ? 'is-selected' : ''} ${p.status === 'decided' ? 'is-decided' : ''}"
+        data-id="${esc(p.proposal_id)}" style="animation-delay:${i * 28}ms">
+      <div class="qi-top">
+        <span class="verdict" data-v="${esc(p.verdict)}">${esc(p.verdict)}</span>
+        <span class="qi-action">${esc(actionLabel(p))}</span>
+        <span class="qi-time">${esc(timeAgo(p.received_at))}</span>
+      </div>
+      <div class="qi-meta">
+        <span class="qi-ref">${esc(p.patient_ref)}</span>
+        <span class="qi-dot">&middot;</span>
+        <span>${esc(p.agent.name)}</span>
+        ${p.findings.length ? `<span class="qi-dot">&middot;</span><span>${p.findings.length} finding${p.findings.length > 1 ? 's' : ''}</span>` : ''}
+      </div>
+    </li>`).join('')
+    : `<li class="qi" style="cursor:default;color:var(--text-3)">Nothing here.</li>`;
+
+  $$('.qi[data-id]').forEach((el) =>
+    el.addEventListener('click', () => select(el.dataset.id)));
+}
+
+function select(id) {
+  state.selectedId = id;
+  renderQueue();
+  renderDetail();
+  $('#detail').scrollTop = 0;
+}
+
+/* ---------------------------------------------------------- detail */
+
+function renderDetail() {
+  const p = state.proposals.find((x) => x.proposal_id === state.selectedId);
+  if (!p) { $('#detail').innerHTML = $('#tpl-empty').innerHTML; return; }
+
+  const c = p.patient_context;
+  const a = p.proposed_action;
+
+  const findings = [...p.findings].sort(
+    (x, y) => (SEV_ORDER[y.severity] || 0) - (SEV_ORDER[x.severity] || 0));
+
+  $('#detail').innerHTML = `
+    <div class="d-inner">
+
+      <div class="d-head">
+        <div class="d-eyebrow">
+          <span class="verdict" data-v="${esc(p.verdict)}">${esc(p.verdict)}</span>
+          <span>${esc(p.proposal_id)}</span>
+          <span class="qi-dot">&middot;</span>
+          <span>${esc(p.agent.name)} / ${esc(p.agent.model)}</span>
+          <span class="qi-dot">&middot;</span>
+          <span>${esc(timeAgo(p.received_at))}</span>
+        </div>
+        <h1 class="d-title">${esc(a.drug.name)} <em>${esc(a.dose)}</em> ${esc(a.frequency)}${a.duration_days ? `, ${a.duration_days} days` : ''}</h1>
+        <div class="d-rationale">
+          <span>Agent rationale</span>${esc(p.rationale)}
+        </div>
+      </div>
+
+      ${renderContext(c, p)}
+      ${renderFindings(findings, p)}
+      ${p.status === 'decided' ? renderDecided(p) : renderDecisionBar(p)}
+
+    </div>`;
+
+  wireDetail(p);
+}
+
+function renderContext(c, p) {
+  const egfrFlag = c.egfr != null && c.egfr < 60;
+  const ageFlag  = c.age_years >= 65;
+
+  return `
+    <div class="sec">
+      <div class="sec-h"><h3>Patient context</h3><div class="rule"></div>
+        <span class="count">${esc(p.patient_ref)}</span></div>
+
+      <div class="ctx">
+        <div class="ctx-cell"><div class="ctx-k">Age</div>
+          <div class="ctx-v ${ageFlag ? 'is-flag' : ''}">${esc(c.age_years)} ${esc(c.sex)}</div></div>
+        <div class="ctx-cell"><div class="ctx-k">Weight</div>
+          <div class="ctx-v">${esc(c.weight_kg)} kg</div></div>
+        <div class="ctx-cell"><div class="ctx-k">eGFR</div>
+          <div class="ctx-v ${egfrFlag ? 'is-flag' : ''}">${esc(c.egfr)}</div></div>
+        <div class="ctx-cell"><div class="ctx-k">Active meds</div>
+          <div class="ctx-v">${c.current_medications.length}</div></div>
+        <div class="ctx-cell"><div class="ctx-k">Allergies</div>
+          <div class="ctx-v ${c.allergies.length ? 'is-flag' : ''}">${c.allergies.length || 'none'}</div></div>
+      </div>
+
+      ${c.allergies.length ? `
+        <div class="chips-label">Allergies</div>
+        <div class="chips">${c.allergies.map((al) =>
+          `<span class="chip is-allergy"><b>${esc(al.substance)}</b> &mdash; ${esc(al.reaction)}</span>`).join('')}</div>` : ''}
+
+      ${c.current_medications.length ? `
+        <div class="chips-label">Current medications</div>
+        <div class="chips">${c.current_medications.map((m) =>
+          `<span class="chip"><b>${esc(m.name)}</b> ${esc(m.dose)} ${esc(m.frequency)}</span>`).join('')}</div>` : ''}
+
+      ${c.conditions.length ? `
+        <div class="chips-label">Conditions</div>
+        <div class="chips">${c.conditions.map((k) => `<span class="chip">${esc(k)}</span>`).join('')}</div>` : ''}
+    </div>`;
+}
+
+function renderFindings(findings, p) {
+  const supp = p.suppressed_count || 0;
+
+  const suppressedBlock = supp ? `
+    <div class="suppressed">
+      <span class="sup-n">${supp}</span>
+      <span class="sup-t">further finding${supp > 1 ? 's were' : ' was'} <b>suppressed by policy</b>
+        &mdash; at or below <b>${esc(state.policy?.auto_allow_at_or_below ?? 'minor')}</b> severity.
+        Suppression is recorded in the audit log, never silent.</span>
+      <button class="sup-btn" data-act="show-suppressed">Show anyway</button>
+    </div>` : '';
+
+  if (!findings.length) {
+    return `
+      <div class="sec">
+        <div class="sec-h"><h3>Findings</h3><div class="rule"></div><span class="count">0 escalated</span></div>
+        <div class="cleared-panel">
+          <div class="cleared-mark">&#10003;</div>
+          <div class="cleared-t">Nothing required a human decision.
+            <span>No finding reached the escalation threshold under policy
+              <b>${esc(state.policy?.id ?? '')}</b>. The agent may proceed.</span></div>
+        </div>
+        ${suppressedBlock}
+      </div>`;
+  }
+
+  return `
+    <div class="sec">
+      <div class="sec-h"><h3>Findings</h3><div class="rule"></div>
+        <span class="count">${findings.length} escalated</span></div>
+
+      ${findings.map((f, i) => `
+        <div class="finding" data-sev="${esc(f.severity)}" style="animation-delay:${i * 55}ms">
+          <div class="finding-bar"></div>
+          <div class="finding-body">
+
+            <div class="finding-top">
+              <span class="sev">${esc(f.severity)}</span>
+              <span class="ftype">${esc(f.type.replace(/_/g, ' '))}</span>
+              <span class="triage ${f.unlearned ? 'is-unlearned' : ''}">
+                <span class="triage-label">triage</span>
+                <span class="triage-bar"><span class="triage-fill" style="width:${Math.round((f.triage_score || 0) * 100)}%"></span></span>
+                <span class="triage-n">${(f.triage_score ?? 0).toFixed(2)}</span>
+              </span>
+            </div>
+
+            <div class="finding-summary">${esc(f.summary)}</div>
+
+            <div class="subjects">${(f.subjects || []).map((s) =>
+              `<span class="subject">${esc(s)}</span>`).join('')}</div>
+
+            ${f.management ? `
+              <div class="mgmt">
+                <div class="mgmt-l">Suggested management</div>
+                <div class="mgmt-t">${esc(f.management)}</div>
+              </div>` : ''}
+
+            ${(f.evidence || []).map((e) => `
+              <div class="evidence">
+                <div class="ev-head">
+                  <span class="ev-verbatim">verbatim</span>
+                  <span>source text &mdash; not model output</span>
+                </div>
+                <div class="ev-quote">${esc(e.quote)}</div>
+                <div class="ev-foot">
+                  <span class="ev-src">${esc(e.source)}</span>
+                  ${e.url ? `<span class="qi-dot">&middot;</span>
+                    <a class="ev-link" href="${esc(e.url)}" target="_blank" rel="noopener">open label</a>` : ''}
+                </div>
+              </div>`).join('')}
+
+          </div>
+        </div>`).join('')}
+
+      ${suppressedBlock}
+    </div>`;
+}
+
+function renderDecisionBar(p) {
+  const blocked = p.verdict === 'block';
+
+  return `
+    <div class="decision-bar">
+      <div class="sec-h"><h3>Decision</h3><div class="rule"></div></div>
+
+      <textarea class="reason-input" id="reason"
+        placeholder="${blocked
+          ? 'This proposal is blocked. Record why it was raised, or override with a documented reason.'
+          : 'Reason for your decision (recorded in the audit log).'}"></textarea>
+
+      <div class="actions">
+        <button class="btn btn-approve" data-act="approve" ${blocked ? 'disabled' : ''}>Approve</button>
+        <button class="btn" data-act="modify" ${blocked ? 'disabled' : ''}>Approve with modification</button>
+        <button class="btn btn-deny" data-act="deny">Deny</button>
+      </div>
+
+      <p class="signal-note">
+        Each decision records, per finding, whether you acted on it.<br>
+        That is the training signal for the triage model &mdash; <span style="color:var(--text-2)">triage
+        scores marked&nbsp;* are label-derived, not yet learned.</span>
+      </p>
+    </div>`;
+}
+
+function renderDecided(p) {
+  const d = p.decision;
+  return `
+    <div class="decided-panel">
+      <div class="dp-top">
+        <span class="dp-verdict" data-d="${esc(d.decision)}">${esc(d.decision.replace(/_/g, ' '))}</span>
+        <span class="dp-who">${esc(d.clinician_name)} &middot; ${esc(timeAgo(d.decided_at))}</span>
+      </div>
+      <div class="dp-reason">${esc(d.reason)}</div>
+    </div>`;
+}
+
+/* ---------------------------------------------------------- interaction */
+
+function wireDetail(p) {
+  $$('#detail [data-act]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.act;
+
+      if (act === 'show-suppressed') {
+        btn.textContent = 'Not implemented — engine required';
+        btn.disabled = true;
+        return;
+      }
+
+      const reason = ($('#reason')?.value || '').trim();
+      if (!reason) {
+        const t = $('#reason');
+        t.focus();
+        t.style.borderColor = 'var(--major)';
+        setTimeout(() => (t.style.borderColor = ''), 1400);
+        return;
+      }
+
+      // Local only. POST /v1/proposals/{id}/decision replaces this.
+      p.status = 'decided';
+      p.decision = {
+        decision: act === 'modify' ? 'approve_with_modification' : act,
+        clinician_id: 'clin_7742',
+        clinician_name: 'Dr. A. Meddad',
+        reason,
+        decided_at: new Date().toISOString(),
+        finding_responses: p.findings.map((f) => ({ finding_id: f.id, acted_on: act !== 'approve' })),
+      };
+
+      renderStats();
+      renderQueue();
+      renderDetail();
+    });
+  });
+}
+
+$$('.filter').forEach((b) => b.addEventListener('click', () => {
+  $$('.filter').forEach((x) => x.classList.remove('is-active'));
+  b.classList.add('is-active');
+  state.filter = b.dataset.filter;
+  renderQueue();
+}));
+
+load();
+
+</script>
+</body>
+</html>

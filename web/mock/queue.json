@@ -1,0 +1,341 @@
+{
+  "generated_at": "2026-08-27T12:00:00Z",
+  "note": "Mock data. Evidence quotes are REAL text pulled from openFDA drug labels. Patient cases are synthetic.",
+  "policy": {
+    "id": "default-v1",
+    "auto_allow_at_or_below": "minor",
+    "block_at": "contraindicated"
+  },
+  "proposals": [
+    {
+      "proposal_id": "prp_8f3a",
+      "received_at": "2026-08-27T11:52:14Z",
+      "status": "pending",
+      "verdict": "block",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-4b71e0",
+      "patient_context": {
+        "age_years": 71,
+        "sex": "M",
+        "weight_kg": 88,
+        "egfr": 24,
+        "allergies": [],
+        "current_medications": [
+          { "name": "amlodipine", "rxcui": "17767", "dose": "5 mg", "frequency": "daily" },
+          { "name": "atorvastatin", "rxcui": "83367", "dose": "20 mg", "frequency": "nightly" }
+        ],
+        "conditions": ["type 2 diabetes mellitus", "CKD stage 4", "hypertension"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "metformin", "rxcui": "6809" },
+        "dose": "1000 mg",
+        "frequency": "twice daily",
+        "duration_days": 90
+      },
+      "rationale": "HbA1c 8.4% on lifestyle measures alone; first-line oral agent indicated.",
+      "suppressed_count": 0,
+      "findings": [
+        {
+          "id": "fnd_c012",
+          "type": "contraindication",
+          "severity": "contraindicated",
+          "summary": "Metformin is contraindicated below eGFR 30. This patient's eGFR is 24.",
+          "subjects": ["metformin"],
+          "management": "Do not initiate. Consider an agent that does not require renal clearance.",
+          "triage_score": 0.99,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - metformin-containing product, section 4 Contraindications",
+              "spl_set_id": "0098dec4-f0e5-45d5-8aa4-5d0faf9ab142",
+              "quote": "Severe renal impairment: (eGFR below 30 mL/min/1.73 m 2 )",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0098dec4-f0e5-45d5-8aa4-5d0faf9ab142"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_2c91",
+      "received_at": "2026-08-27T11:47:03Z",
+      "status": "pending",
+      "verdict": "review",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-9f2c41",
+      "patient_context": {
+        "age_years": 74,
+        "sex": "F",
+        "weight_kg": 62,
+        "egfr": 58,
+        "allergies": [],
+        "current_medications": [
+          { "name": "warfarin", "rxcui": "11289", "dose": "5 mg", "frequency": "daily" },
+          { "name": "bisoprolol", "rxcui": "19484", "dose": "2.5 mg", "frequency": "daily" }
+        ],
+        "conditions": ["atrial fibrillation", "candidal esophagitis"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "fluconazole", "rxcui": "4450" },
+        "dose": "200 mg",
+        "frequency": "daily",
+        "duration_days": 14
+      },
+      "rationale": "Candidal esophagitis confirmed on endoscopy. Fluconazole is first-line.",
+      "suppressed_count": 2,
+      "findings": [
+        {
+          "id": "fnd_a3f1",
+          "type": "interaction",
+          "severity": "major",
+          "summary": "Fluconazole inhibits CYP2C9, increasing warfarin exposure and bleeding risk.",
+          "subjects": ["fluconazole", "warfarin"],
+          "management": "Monitor INR closely during and after the course; consider empiric warfarin dose reduction.",
+          "triage_score": 0.94,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - FLUCONAZOLE, Drug Interactions",
+              "spl_set_id": "01df20c4-7b94-044e-e063-6394a90a406a",
+              "quote": "Warfarin: There was a significant increase in prothrombin time response (area under the prothrombin time-time curve) following a single dose of warfarin (15 mg) administered to 13 normal male volunteers following oral fluconazole 200 mg administered daily for 14 days as compared to the administration of warfarin alone.",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=01df20c4-7b94-044e-e063-6394a90a406a"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_5e07",
+      "received_at": "2026-08-27T11:31:55Z",
+      "status": "pending",
+      "verdict": "review",
+      "agent": { "id": "agt_triage_bot", "name": "Triage Bot", "model": "claude-sonnet-5" },
+      "patient_ref": "mrn-hash-1de882",
+      "patient_context": {
+        "age_years": 61,
+        "sex": "M",
+        "weight_kg": 94,
+        "egfr": 76,
+        "allergies": [],
+        "current_medications": [
+          { "name": "simvastatin", "rxcui": "36567", "dose": "40 mg", "frequency": "nightly" },
+          { "name": "aspirin", "rxcui": "1191", "dose": "81 mg", "frequency": "daily" }
+        ],
+        "conditions": ["hyperlipidemia", "community-acquired pneumonia"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "clarithromycin", "rxcui": "21212" },
+        "dose": "500 mg",
+        "frequency": "twice daily",
+        "duration_days": 7
+      },
+      "rationale": "Atypical coverage for community-acquired pneumonia.",
+      "suppressed_count": 1,
+      "findings": [
+        {
+          "id": "fnd_b77d",
+          "type": "interaction",
+          "severity": "contraindicated",
+          "summary": "Clarithromycin is a strong CYP3A4 inhibitor. Concomitant use with simvastatin is contraindicated - marked rhabdomyolysis risk.",
+          "subjects": ["clarithromycin", "simvastatin"],
+          "management": "Suspend simvastatin for the duration of the course, or select a non-macrolide (e.g. doxycycline).",
+          "triage_score": 0.97,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - SIMVASTATIN, section 4 Contraindications",
+              "spl_set_id": "00896fff-081d-4553-be8c-1999a8a73dda",
+              "quote": "Simvastatin is contraindicated in the following conditions: Concomitant use of strong CYP3A4 inhibitors (select azole anti-fungals, macrolide antibiotics, anti-viral medications, and nefazodone)",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00896fff-081d-4553-be8c-1999a8a73dda"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_a14b",
+      "received_at": "2026-08-27T11:18:40Z",
+      "status": "pending",
+      "verdict": "review",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-77a903",
+      "patient_context": {
+        "age_years": 68,
+        "sex": "F",
+        "weight_kg": 70,
+        "egfr": 41,
+        "allergies": [],
+        "current_medications": [
+          { "name": "lisinopril", "rxcui": "29046", "dose": "20 mg", "frequency": "daily" },
+          { "name": "potassium chloride", "rxcui": "8591", "dose": "20 mEq", "frequency": "daily" },
+          { "name": "furosemide", "rxcui": "4603", "dose": "40 mg", "frequency": "daily" }
+        ],
+        "conditions": ["heart failure with reduced ejection fraction", "CKD stage 3b"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "spironolactone", "rxcui": "9997" },
+        "dose": "25 mg",
+        "frequency": "daily",
+        "duration_days": 90
+      },
+      "rationale": "Guideline-directed therapy for HFrEF; mortality benefit.",
+      "suppressed_count": 0,
+      "findings": [
+        {
+          "id": "fnd_e551",
+          "type": "interaction",
+          "severity": "major",
+          "summary": "Triple hyperkalemia risk: spironolactone added to an ACE inhibitor plus potassium supplement, with eGFR 41.",
+          "subjects": ["spironolactone", "lisinopril", "potassium chloride"],
+          "management": "Check serum potassium before initiation and at one week. Consider stopping the potassium supplement first.",
+          "triage_score": 0.88,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - SPIRONOLACTONE, section 4 Contraindications",
+              "spl_set_id": "08738ad4-1607-4d55-af71-6790477353bd",
+              "quote": "Spironolactone is contraindicated in the patients with: Hyperkalemia Addison's disease Concomitant use of eplerenone",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=08738ad4-1607-4d55-af71-6790477353bd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_7d22",
+      "received_at": "2026-08-27T10:59:12Z",
+      "status": "pending",
+      "verdict": "block",
+      "agent": { "id": "agt_triage_bot", "name": "Triage Bot", "model": "claude-sonnet-5" },
+      "patient_ref": "mrn-hash-c40b18",
+      "patient_context": {
+        "age_years": 34,
+        "sex": "F",
+        "weight_kg": 58,
+        "egfr": 102,
+        "allergies": [
+          { "substance": "penicillin", "reaction": "anaphylaxis", "severity": "severe" }
+        ],
+        "current_medications": [],
+        "conditions": ["acute sinusitis"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "amoxicillin/clavulanate", "rxcui": "19711" },
+        "dose": "875 mg",
+        "frequency": "twice daily",
+        "duration_days": 10
+      },
+      "rationale": "Standard first-line for bacterial sinusitis.",
+      "suppressed_count": 0,
+      "findings": [
+        {
+          "id": "fnd_f209",
+          "type": "allergy",
+          "severity": "contraindicated",
+          "summary": "Documented penicillin anaphylaxis. Amoxicillin/clavulanate is a penicillin-class agent.",
+          "subjects": ["amoxicillin/clavulanate", "penicillin"],
+          "management": "Do not administer. Select a non-beta-lactam alternative (e.g. doxycycline).",
+          "triage_score": 1.0,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "Patient allergy record - severity: severe, reaction: anaphylaxis",
+              "spl_set_id": null,
+              "quote": "penicillin - anaphylaxis (severe)",
+              "url": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "proposal_id": "prp_3b60",
+      "received_at": "2026-08-27T10:41:27Z",
+      "status": "pending",
+      "verdict": "allow",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-2ab655",
+      "patient_context": {
+        "age_years": 45,
+        "sex": "M",
+        "weight_kg": 81,
+        "egfr": 94,
+        "allergies": [],
+        "current_medications": [
+          { "name": "omeprazole", "rxcui": "7646", "dose": "20 mg", "frequency": "daily" }
+        ],
+        "conditions": ["gastroesophageal reflux disease", "cellulitis"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "cephalexin", "rxcui": "2231" },
+        "dose": "500 mg",
+        "frequency": "four times daily",
+        "duration_days": 7
+      },
+      "rationale": "Uncomplicated cellulitis, no MRSA risk factors.",
+      "suppressed_count": 3,
+      "findings": []
+    },
+    {
+      "proposal_id": "prp_9c45",
+      "received_at": "2026-08-27T09:14:08Z",
+      "status": "decided",
+      "verdict": "review",
+      "agent": { "id": "agt_rx_assist", "name": "Rx Assist", "model": "claude-opus-5" },
+      "patient_ref": "mrn-hash-88f1d2",
+      "patient_context": {
+        "age_years": 79,
+        "sex": "F",
+        "weight_kg": 54,
+        "egfr": 49,
+        "allergies": [],
+        "current_medications": [
+          { "name": "warfarin", "rxcui": "11289", "dose": "3 mg", "frequency": "daily" }
+        ],
+        "conditions": ["atrial fibrillation", "osteoarthritis"]
+      },
+      "proposed_action": {
+        "type": "prescribe",
+        "drug": { "name": "ibuprofen", "rxcui": "5640" },
+        "dose": "400 mg",
+        "frequency": "three times daily as needed",
+        "duration_days": 14
+      },
+      "rationale": "Knee osteoarthritis pain not controlled by paracetamol.",
+      "suppressed_count": 1,
+      "findings": [
+        {
+          "id": "fnd_d883",
+          "type": "interaction",
+          "severity": "major",
+          "summary": "NSAID added to warfarin in a 79-year-old: additive GI bleeding risk.",
+          "subjects": ["ibuprofen", "warfarin"],
+          "management": "Prefer topical NSAID or continue paracetamol. If oral NSAID is unavoidable, co-prescribe a PPI.",
+          "triage_score": 0.91,
+          "unlearned": true,
+          "evidence": [
+            {
+              "source": "FDA label - IBUPROFEN, Warnings",
+              "spl_set_id": "00872852-680a-41b3-901b-b991b12a176d",
+              "quote": "Other factors that increase the risk of GI bleeding in patients treated with NSAIDs include concomitant use of oral corticosteroids or anticoagulants, longer duration of NSAID therapy, smoking, use of alcohol, older age, and poor general health status.",
+              "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00872852-680a-41b3-901b-b991b12a176d"
+            }
+          ]
+        }
+      ],
+      "decision": {
+        "decision": "deny",
+        "clinician_id": "clin_7742",
+        "clinician_name": "Dr. A. Meddad",
+        "reason": "Topical diclofenac trialled instead. Oral NSAID not acceptable on warfarin at this age.",
+        "decided_at": "2026-08-27T09:22:41Z",
+        "finding_responses": [{ "finding_id": "fnd_d883", "acted_on": true }]
+      }
+    }
+  ]
+}

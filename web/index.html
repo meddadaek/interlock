@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interlock — the check between an AI agent and a patient</title>
+<meta name="description" content="Open-source safety layer that intercepts clinical AI agent actions, checks them against FDA label evidence, and escalates only what a clinician must actually decide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="landing.css">
+<script>
+  /* Opt into the reveal animation only when scripting is alive. Without this
+     class the content is plain visible, so a JS failure, a blocked script or a
+     never-firing observer degrades to a fully readable page rather than a
+     blank one. Inline and in <head> so it applies before first paint. */
+  document.documentElement.classList.add('js-anim');
+</script>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="nav-brand" href="#top">
+    <span class="mark"></span><span class="nav-name">Interlock</span>
+  </a>
+  <div class="nav-links">
+    <a href="#how">How it works</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#use">Quickstart</a>
+    <a href="#status">Status</a>
+    <a class="nav-cta" href="console.html">Open the console</a>
+  </div>
+</nav>
+
+<!-- ============================================================ hero -->
+<header class="hero" id="top">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="badge reveal">
+      <span class="dot"></span> Prototype &middot; open source &middot; self-hosted
+    </div>
+
+    <h1 class="reveal">
+      An agent just decided<br>to prescribe something.<br>
+      <em>Who checked it?</em>
+    </h1>
+
+    <p class="lede reveal">
+      Interlock sits between a clinical AI agent and the action it wants to take.
+      It intercepts the proposal, checks it against drug-label evidence, and
+      escalates <strong>only what a clinician actually needs to decide</strong> &mdash;
+      with the source text attached.
+    </p>
+
+    <div class="hero-cta reveal">
+      <a class="btn btn-primary" href="console.html">See the review console</a>
+      <a class="btn" href="#use">Read the quickstart</a>
+    </div>
+
+    <p class="hero-foot reveal">
+      Research and evaluation tool. It does not make clinical decisions.
+    </p>
+  </div>
+</header>
+
+<!-- ============================================================ problem -->
+<section class="sec" id="problem">
+  <div class="wrap">
+    <div class="eyebrow reveal">The problem</div>
+    <h2 class="reveal">Two things are true at once.</h2>
+
+    <div class="two">
+      <article class="card reveal">
+        <div class="card-n">01</div>
+        <h3>Agents are already acting</h3>
+        <p>
+          AI agents draft prescriptions, order tests, and message patients. In the EU,
+          software producing diagnostic or treatment recommendations is
+          <strong>high-risk</strong>, and Article&nbsp;14 of the AI Act requires effective
+          human oversight. FDA's clinical-decision-support position turns on whether the
+          clinician can <strong>independently review the basis</strong> of a recommendation
+          rather than relying on it.
+        </p>
+        <p class="card-note">Human oversight is not a feature here. It is the legal condition.</p>
+      </article>
+
+      <article class="card reveal">
+        <div class="card-n">02</div>
+        <h3>But naive oversight fails</h3>
+        <p>
+          The known way clinical decision support dies is volume. Clinicians override the
+          large majority of interaction alerts, because most of them are noise. A gateway
+          that forwards <em>every</em> agent action to a doctor rebuilds that failure on
+          day one &mdash; and gets switched off in week two.
+        </p>
+        <p class="card-note">Putting a human in the loop is easy. Not wasting them is the hard part.</p>
+      </article>
+    </div>
+
+    <blockquote class="pull reveal">
+      So the interesting problem is not <em>“ask a human.”</em>
+      It is <em>“decide what is worth asking a human about”</em> &mdash; and prove it with a citation.
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============================================================ how -->
+<section class="sec alt" id="how">
+  <div class="wrap">
+    <div class="eyebrow reveal">How it works</div>
+    <h2 class="reveal">Four steps, one contract.</h2>
+
+    <ol class="flow">
+      <li class="step reveal">
+        <div class="step-n">1</div>
+        <h3>Intercept</h3>
+        <p>The agent calls Interlock <em>before</em> it acts, over HTTP or MCP. Nothing executes yet.</p>
+      </li>
+      <li class="step reveal">
+        <div class="step-n">2</div>
+        <h3>Check</h3>
+        <p>Drug names normalise to RxCUI. Rules run for interactions, allergies, duplicate therapy, renal dosing, and age.</p>
+      </li>
+      <li class="step reveal">
+        <div class="step-n">3</div>
+        <h3>Triage</h3>
+        <p>Findings below policy threshold are suppressed and logged. Only what matters is escalated to a person.</p>
+      </li>
+      <li class="step reveal">
+        <div class="step-n">4</div>
+        <h3>Decide</h3>
+        <p>A clinician approves or denies with a reason. The decision, and every finding, is written to an append-only audit log.</p>
+      </li>
+    </ol>
+
+    <div class="verdicts reveal">
+      <div class="v v-allow">
+        <span class="v-k">allow</span>
+        <span class="v-t">Nothing above threshold. The agent proceeds immediately.</span>
+      </div>
+      <div class="v v-review">
+        <span class="v-k">review</span>
+        <span class="v-t">Held in the queue until a clinician decides.</span>
+      </div>
+      <div class="v v-block">
+        <span class="v-k">block</span>
+        <span class="v-t">Hard contraindication. The agent cannot proceed.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ evidence -->
+<section class="sec" id="evidence">
+  <div class="wrap">
+    <div class="eyebrow reveal">The rule that matters</div>
+    <h2 class="reveal">Every finding shows its source.<br>Verbatim, or it isn't a finding.</h2>
+
+    <p class="body reveal">
+      The quote below is real FDA label text, carried through unchanged. It is never
+      paraphrased and never model-generated. If the extractor cannot produce a quote,
+      Interlock emits nothing &mdash; the database itself refuses to store a finding
+      with no evidence.
+    </p>
+
+    <div class="demo-finding reveal">
+      <div class="df-bar"></div>
+      <div class="df-body">
+        <div class="df-top">
+          <span class="df-sev">major</span>
+          <span class="df-type">interaction</span>
+          <span class="df-triage">triage 0.94 *</span>
+        </div>
+        <p class="df-summary">
+          Fluconazole inhibits CYP2C9, increasing warfarin exposure and bleeding risk.
+        </p>
+        <div class="df-subjects"><span>fluconazole</span><span>warfarin</span></div>
+
+        <div class="df-ev">
+          <div class="df-ev-head">
+            <span class="df-verbatim">verbatim</span> source text &mdash; not model output
+          </div>
+          <p class="df-quote">
+            Warfarin: There was a significant increase in prothrombin time response
+            (area under the prothrombin time-time curve) following a single dose of
+            warfarin (15&nbsp;mg) administered to 13 normal male volunteers following
+            oral fluconazole 200&nbsp;mg administered daily for 14 days as compared to
+            the administration of warfarin alone.
+          </p>
+          <div class="df-ev-foot">
+            <span>FDA label &mdash; FLUCONAZOLE, Drug Interactions</span>
+            <a href="https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=01df20c4-7b94-044e-e063-6394a90a406a"
+               target="_blank" rel="noopener">open label</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="footnote reveal">
+      * Triage scores marked with an asterisk are label-derived heuristics, not yet a
+      trained model. Interlock says so in the interface rather than implying a confidence
+      it has not earned.
+    </p>
+  </div>
+</section>
+
+<!-- ============================================================ data -->
+<section class="sec alt" id="data">
+  <div class="wrap">
+    <div class="eyebrow reveal">Where the knowledge comes from</div>
+    <h2 class="reveal">There is no free structured interaction database.<br>That is the gap.</h2>
+
+    <p class="body reveal">
+      NLM retired the RxNav Drug Interaction API &mdash; it now returns 404. The knowledge
+      still exists, but as prose locked inside FDA labels: the warfarin interactions
+      section alone is about 6.5&nbsp;KB of running text. Building the structured layer
+      out of that prose is the core technical work of this project.
+    </p>
+
+    <div class="src-table reveal">
+      <div class="src-row src-head"><span>Source</span><span>Use</span><span>Status</span></div>
+      <div class="src-row"><span>RxNav / RxNorm</span><span>Drug name to RxCUI</span><span class="ok">live, keyless</span></div>
+      <div class="src-row"><span>openFDA labels</span><span>Interactions, contraindications, warnings</span><span class="ok">live, keyless</span></div>
+      <div class="src-row"><span>RxNav Interaction API</span><span>Structured interaction pairs</span><span class="bad">retired &mdash; 404</span></div>
+    </div>
+
+    <div class="pipe reveal">
+      <code>openFDA label prose</code>
+      <span class="pipe-arrow">&rarr;</span>
+      <code>LLM extraction</code>
+      <span class="pipe-arrow">&rarr;</span>
+      <code>drug_a, drug_b, severity, mechanism, quote</code>
+      <span class="pipe-arrow">&rarr;</span>
+      <code>RxNorm crosswalk</code>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ quickstart -->
+<section class="sec" id="use">
+  <div class="wrap">
+    <div class="eyebrow reveal">Quickstart</div>
+    <h2 class="reveal">How you'd use it.</h2>
+
+    <div class="step-block reveal">
+      <h3><span>1</span> Run the review console</h3>
+      <p>No build step. It is static HTML, CSS, and vanilla JavaScript.</p>
+      <pre><code>git clone https://github.com/meddadaek/interlock
+cd interlock
+python -m http.server 4173 --directory web</code></pre>
+      <p class="small">Then open <a href="console.html">the console</a>. It renders the mock queue.</p>
+    </div>
+
+    <div class="step-block reveal">
+      <h3><span>2</span> Set up the database</h3>
+      <p>One migration. No extensions required &mdash; it runs on a minimal or managed Postgres.</p>
+      <pre><code>psql "$DATABASE_URL" -f db/001_schema.sql
+python db/test_schema.py   # 13 safety checks</code></pre>
+    </div>
+
+    <div class="step-block reveal">
+      <h3><span>3</span> Have your agent ask before it acts</h3>
+      <p>The agent submits a proposal and receives a verdict. It executes only on <code>allow</code>.</p>
+      <pre><code>POST /v1/proposals
+{
+  "patient_ref": "&lt;sha256 of your own identifier&gt;",
+  "patient_context": {
+    "age_years": 74, "egfr": 58,
+    "allergies": [],
+    "current_medications": [{"name": "warfarin", "dose": "5 mg"}]
+  },
+  "proposed_action": {
+    "type": "prescribe",
+    "drug": {"name": "fluconazole"},
+    "dose": "200 mg", "frequency": "daily"
+  }
+}</code></pre>
+      <pre><code>&rarr; { "verdict": "review", "findings": [ ... ], "suppressed_count": 2 }</code></pre>
+    </div>
+
+    <div class="callout reveal">
+      <h4>Interlock never stores PHI</h4>
+      <p>
+        <code>patient_ref</code> is a hash <em>you</em> compute. There is no patient table,
+        and no name, date-of-birth, MRN, or free-text note column anywhere in the schema.
+        Clinical context is used for the check and discarded. That is what keeps an
+        operator outside HIPAA covered-entity scope and makes self-hosting a download
+        rather than a compliance project.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ status -->
+<section class="sec alt" id="status">
+  <div class="wrap">
+    <div class="eyebrow reveal">Honest status</div>
+    <h2 class="reveal">What exists, and what doesn't.</h2>
+
+    <div class="status-grid">
+      <div class="st st-done reveal">
+        <div class="st-h"><span class="st-tick">&#10003;</span> Built and verified</div>
+        <ul>
+          <li>Infrastructure architecture and data model</li>
+          <li>The request/response contract</li>
+          <li>Review console rendering that contract</li>
+          <li>Postgres schema &mdash; executes clean on a minimal instance</li>
+          <li>13 database-level safety checks, all passing</li>
+          <li>Evidence quotes verified against live openFDA labels</li>
+        </ul>
+      </div>
+
+      <div class="st st-todo reveal">
+        <div class="st-h"><span class="st-dash">&mdash;</span> Not built yet</div>
+        <ul>
+          <li>Label ingestion for the ~200 most-prescribed drugs</li>
+          <li>Prose &rarr; structured claim extraction</li>
+          <li>The check engine itself</li>
+          <li><strong>The benchmark</strong> &mdash; how often a frontier model proposes something a label flags</li>
+          <li>Triage model (needs clinician labels)</li>
+          <li>Gateway API, MCP server, sign-in</li>
+        </ul>
+      </div>
+    </div>
+
+    <blockquote class="pull reveal">
+      The benchmark is the point. Nobody has published that number.
+    </blockquote>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div>
+        <span class="mark"></span>
+        <span class="nav-name">Interlock</span>
+      </div>
+      <div class="foot-links">
+        <a href="console.html">Console</a>
+        <a href="#use">Quickstart</a>
+        <a href="https://github.com/meddadaek/interlock">GitHub</a>
+      </div>
+    </div>
+    <p class="foot-disclaimer">
+      <strong>Interlock is a research and evaluation tool.</strong> It does not make
+      clinical decisions, is not a medical device, and must not be used to treat patients.
+      Every finding is presented with its source text so a licensed clinician assesses the
+      label directly. MIT licensed.
+    </p>
+  </div>
+</footer>
+
+<script src="landing.js"></script>
+</body>
+</html>
