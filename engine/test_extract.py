@@ -112,6 +112,39 @@ def test_quote_quality():
 
 # ---------------------------------------------------------------- severity
 
+def test_hypersensitivity_vs_interaction():
+    print("\nhypersensitivity -- patient allergy is not a drug-drug interaction")
+
+    # Real sentences that produced false "contraindicated" interaction claims.
+    for s in [
+        "Hydroxyzine is contraindicated in patients with known hypersensitivity "
+        "to cetirizine hydrochloride or levocetirizine.",
+        "Ketorolac tromethamine is CONTRAINDICATED in patients with previously "
+        "demonstrated hypersensitivity to ketorolac or allergic manifestations "
+        "to aspirin or other nonsteroidal anti-inflammatory drugs.",
+        "Carbamazepine should not be used in patients with known sensitivity "
+        "to any of the tricyclic compounds such as amitriptyline.",
+    ]:
+        check(f"allergy, not interaction: {s[:38]}...",
+              X.is_hypersensitivity_claim(s), True)
+
+    # Genuine co-administration contraindications must survive untouched.
+    for s in [
+        "Concomitant use of strong CYP3A4 inhibitors with simvastatin is contraindicated.",
+        "Spironolactone is contraindicated with concomitant use of eplerenone.",
+        "Do not use isosorbide mononitrate in patients who are taking sildenafil.",
+    ]:
+        check(f"real interaction kept: {s[:40]}...",
+              X.is_hypersensitivity_claim(s), False)
+
+    # A sentence doing both: co-administration wins, because dropping it would
+    # delete a real contraindication.
+    both = ("Contraindicated in patients with hypersensitivity to the drug, and "
+            "concomitant use with linezolid is contraindicated.")
+    check("mixed sentence keeps the interaction",
+          X.is_hypersensitivity_claim(both), False)
+
+
 def test_table_row_rejection():
     print("\ntable rows -- a sentence naming many drugs is a flattened table")
 
@@ -193,7 +226,7 @@ def test_verbatim_guarantee():
 
 def main() -> int:
     for fn in (test_negation, test_vocab_combination_products, test_quote_quality,
-               test_table_row_rejection, test_severity, test_sentence_splitting, test_verbatim_guarantee):
+               test_hypersensitivity_vs_interaction, test_table_row_rejection, test_severity, test_sentence_splitting, test_verbatim_guarantee):
         fn()
 
     total = len(PASS) + len(FAIL)

@@ -171,6 +171,44 @@ def asserts_no_interaction(s: str) -> bool:
     return any(re.search(p, s, re.I) for p in NEGATION_CUES)
 
 
+# Every label carries a hypersensitivity contraindication, and it names drugs:
+#
+#   "Hydroxyzine is contraindicated in patients with known hypersensitivity
+#    to cetirizine hydrochloride or levocetirizine."
+#
+# That is about the PATIENT'S ALLERGY HISTORY -- do not give hydroxyzine to
+# someone allergic to cetirizine -- not about co-administering the two. The
+# check engine treats an interaction claim as "both drugs present at once",
+# so filing these as interactions produces confident, systematic nonsense.
+#
+# They are real clinical facts (cross-sensitivity) and belong in an allergy
+# check keyed on the patient's recorded allergies. That is a different
+# feature; until it exists they are excluded rather than mislabelled.
+HYPERSENSITIVITY_CUES = [
+    r"\bhypersensitivity\b",
+    r"\ballergic (?:manifestations?|reactions?)\b",
+    r"\bknown sensitivity\b",
+    r"\banaphylactic reactions?\b",
+    r"\bhistory of (?:allergy|allergic)\b",
+]
+
+
+def is_hypersensitivity_claim(s: str) -> bool:
+    """True when the sentence is about patient allergy, not co-administration.
+
+    A sentence can legitimately do both ("contraindicated in patients with
+    hypersensitivity, and concomitant use with X is contraindicated"), so a
+    co-administration cue anywhere in the sentence wins.
+    """
+    if not any(re.search(p, s, re.I) for p in HYPERSENSITIVITY_CUES):
+        return False
+
+    coadmin = (r"\bconcomitant\b|\bco-?administ|\bconcurrent\b|\btogether with\b"
+               r"|\bin combination with\b|\bwhen (?:used|given|taken) with\b"
+               r"|\bpatients (?:taking|receiving)\b")
+    return not re.search(coadmin, s, re.I)
+
+
 def is_usable_quote(s: str) -> bool:
     """Reject SPL table debris.
 
@@ -250,7 +288,9 @@ def extract_from(rec: dict, vocab: dict) -> list[dict]:
 
         for raw in split_sentences(body):
             sentence = tidy(raw)
-            if not is_usable_quote(sentence) or asserts_no_interaction(sentence):
+            if (not is_usable_quote(sentence)
+                    or asserts_no_interaction(sentence)
+                    or is_hypersensitivity_claim(sentence)):
                 continue
             partners = find_partners(sentence, vocab, exclude, self_names)
 

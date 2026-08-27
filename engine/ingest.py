@@ -44,23 +44,40 @@ SECTIONS = [
 # openFDA's keyless tier allows 240 requests/minute. Stay well under it --
 # this is a public good funded by nobody, and the run is not time-critical.
 PAUSE = 0.35
+MAX_RETRIES = 3
+BACKOFF = 4.0   # seconds, multiplied by attempt number
 
 USER_AGENT = "interlock-ingest/0.1 (+https://github.com/meddadaek/interlock)"
 
 
-def get_json(url: str, timeout: int = 30) -> dict | None:
+def get_json(url: str, timeout: int = 30, attempt: int = 1) -> dict | None:
+    """Three outcomes to tell apart, and getting this wrong costs a whole run.
+
+      404  -> genuinely no match. openFDA signals "no results" this way, so
+              treating it as an error dies on the first obscure drug.
+      429/5xx -> transient. The server is rate-limiting or having a bad
+              moment; back off and retry. An unhandled 500 killed a 228-drug
+              run at drug 219, which is exactly why this branch exists.
+      other -> a real failure. Return None so the caller records "no label"
+              and the run continues rather than losing everything.
+    """
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.load(r)
+
     except urllib.error.HTTPError as e:
         if e.code == 404:
-            return None          # openFDA says "no match" with a 404
-        if e.code == 429:
-            time.sleep(5)
-            return get_json(url, timeout)
-        raise
-    except (urllib.error.URLError, TimeoutError):
+            return None
+        if (e.code == 429 or e.code >= 500) and attempt <= MAX_RETRIES:
+            time.sleep(BACKOFF * attempt)          # linear backoff
+            return get_json(url, timeout, attempt + 1)
+        return None
+
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+        if attempt <= MAX_RETRIES:
+            time.sleep(BACKOFF * attempt)
+            return get_json(url, timeout, attempt + 1)
         return None
 
 
@@ -146,7 +163,8 @@ def main() -> int:
     drugs = load_drugs(args.limit)
     print(f"{len(drugs)} drugs to ingest -> {OUT}\n")
 
-    stats = {"cached": 0, "ok": 0, "no_label": 0, "no_rxcui": 0, "no_interactions": 0}
+    stats = {"cached": 0, "ok": 0, "no_label": 0, "no_rxcui": 0,
+             "no_interactions": 0, "errors": 0}
 
     for i, name in enumerate(drugs, 1):
         path = OUT / f"{slug(name)}.json"
@@ -155,9 +173,17 @@ def main() -> int:
             stats["cached"] += 1
             continue
 
-        rxcui = resolve_rxcui(name)
-        time.sleep(PAUSE)
-        label = fetch_label(name)
+        try:
+            rxcui = resolve_rxcui(name)
+            time.sleep(PAUSE)
+            label = fetch_label(name)
+        except Exception as e:                       # noqa: BLE001
+            # Belt and braces. get_json already swallows the expected
+            # failures; this guarantees an unexpected one costs one drug,
+            # not the 200 that would have followed it.
+            stats["errors"] += 1
+            print(f"[{i:3}/{len(drugs)}] {name:42} ERROR {type(e).__name__}: {e}")
+            continue
 
         if not label:
             stats["no_label"] += 1
