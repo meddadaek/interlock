@@ -32,7 +32,7 @@ and a salted hash of the patient reference for continuity across proposals.
 
 This is not a privacy nicety. It is the load-bearing architectural decision:
 
-- No PHI at rest means no BAA and no HIPAA covered-entity exposure for the operator
+- No PHI at rest. Whether an operator falls under HIPAA is for them to check
 - It makes hosted deployment *possible* rather than legally impossible
 - It makes self-hosted deployment *simple* rather than a compliance project
 - It means the audit log can be exported freely — it contains decisions, not patients
@@ -220,4 +220,4 @@ unlearned.
 6. **Triage model** — once clinician labels exist.
 7. **Gateway + MCP server** — wrap the engine.
 
-Step 5 is the publishable result. Nobody has measured it.
+Step 5 is the publishable result.

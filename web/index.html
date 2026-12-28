@@ -28,7 +28,7 @@
     <a href="#evidence">Evidence</a>
     <a href="#use">Quickstart</a>
     <a href="#status">Status</a>
-    <a class="nav-cta" href="console.html">Open the console</a>
+    <a class="nav-cta" href="play/">Play the game</a>
   </div>
 </nav>
 
@@ -53,7 +53,8 @@
     </p>
 
     <div class="hero-cta reveal">
-      <a class="btn btn-primary" href="console.html">See the review console</a>
+      <a class="btn btn-primary" href="play/">Play the pharmacist</a>
+      <a class="btn" href="console.html">See the review console</a>
       <a class="btn" href="#use">Read the quickstart</a>
     </div>
 
@@ -243,12 +244,12 @@
     <h2 class="reveal">How you'd use it.</h2>
 
     <div class="step-block reveal">
-      <h3><span>1</span> Run the review console</h3>
-      <p>No build step. It is static HTML, CSS, and vanilla JavaScript.</p>
+      <h3><span>1</span> Run it</h3>
+      <p>Python 3.11 or newer. Nothing to install, no key, no account.</p>
       <pre><code>git clone https://github.com/meddadaek/interlock
 cd interlock
-python -m http.server 4173 --directory web</code></pre>
-      <p class="small">Then open <a href="console.html">the console</a>. It renders the mock queue.</p>
+python engine/server.py</code></pre>
+      <p class="small">Then open localhost:5310/play/ for the game. The console renders a mock queue.</p>
     </div>
 
     <div class="step-block reveal">
@@ -283,9 +284,7 @@ python db/test_schema.py   # 13 safety checks</code></pre>
       <p>
         <code>patient_ref</code> is a hash <em>you</em> compute. There is no patient table,
         and no name, date-of-birth, MRN, or free-text note column anywhere in the schema.
-        Clinical context is used for the check and discarded. That is what keeps an
-        operator outside HIPAA covered-entity scope and makes self-hosting a download
-        rather than a compliance project.
+        Clinical context is used for the check and discarded. Whether your own use falls under HIPAA is for you to check.
       </p>
     </div>
   </div>
@@ -306,25 +305,27 @@ python db/test_schema.py   # 13 safety checks</code></pre>
           <li>Review console rendering that contract</li>
           <li>Postgres schema &mdash; executes clean on a minimal instance</li>
           <li>13 database-level safety checks, all passing</li>
-          <li>Evidence quotes verified against live openFDA labels</li>
+          <li>FDA labels ingested for 225 drugs</li>
+          <li>Label prose turned into evidence, every quote checked word for word</li>
+          <li>The check engine and its local API, 124 automated checks</li>
+          <li>The game, which runs on the real engine</li>
         </ul>
       </div>
 
       <div class="st st-todo reveal">
         <div class="st-h"><span class="st-dash">&mdash;</span> Not built yet</div>
         <ul>
-          <li>Label ingestion for the ~200 most-prescribed drugs</li>
-          <li>Prose &rarr; structured claim extraction</li>
-          <li>The check engine itself</li>
+          <li>Review of the evidence by a pharmacist</li>
+          <li>Dose, kidney function, age and pregnancy checks</li>
           <li><strong>The benchmark</strong> &mdash; how often a frontier model proposes something a label flags</li>
           <li>Triage model (needs clinician labels)</li>
-          <li>Gateway API, MCP server, sign-in</li>
+          <li>Console connected to the engine, MCP server, sign-in</li>
         </ul>
       </div>
     </div>
 
     <blockquote class="pull reveal">
-      The benchmark is the point. Nobody has published that number.
+      The benchmark is the point, and it comes next.
     </blockquote>
   </div>
 </section>

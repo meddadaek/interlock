@@ -65,36 +65,72 @@ trust the model.
 **Interlock never stores PHI.** There is no patient table, and no name, DOB, MRN,
 or free-text note column anywhere in the schema. A patient is a 64-character
 salted hash the *caller* computes. Clinical context is used for the check and
-discarded. This keeps an operator outside HIPAA covered-entity scope and makes
-self-hosting a download rather than a compliance project.
+discarded. Whether your own use falls under HIPAA is for you to
+check.
 
 **Suppression is never silent.** Findings below threshold are suppressed *and
 counted* — the console shows how many, and the audit log records them.
 
 ## Quickstart
 
+Python 3.11 or newer. Nothing to install, no key, no account.
+
 ```bash
 git clone https://github.com/meddadaek/interlock
 cd interlock
-python -m http.server 4173 --directory web
+python engine/server.py                 # then open http://localhost:5310/play/
 ```
 
-Open <http://localhost:4173> for the landing page, or `/console.html` for the
-review console. No build step — static HTML, CSS, and vanilla JavaScript.
+**The game:** an AI agent hands you 10 prescriptions. You allow, hold or block each
+one, then see what the engine and the FDA label say.
 
-Database:
+From the command line:
 
 ```bash
-psql "$DATABASE_URL" -f db/001_schema.sql
-python db/test_schema.py     # 13 safety checks, all should pass
+python engine/check.py clarithromycin --taking simvastatin,metformin
 ```
 
-No extensions required — `gen_random_uuid()` is core since PostgreSQL 13, and
-case-insensitive email uses a `lower()` index rather than `citext`, so the schema
-runs on a minimal or managed instance.
+```
+BLOCK
+  [contraindicated] clarithromycin + simvastatin
+    "Concomitant administration of clarithromycin tablets with HMG-CoA reductase
+     inhibitors (statins) ... (lovastatin or simvastatin) is contraindicated ..."
+```
 
-A single self-contained `demo.html` (console + mock data inlined, no server) is
-produced by `python build_demo.py`.
+Tests:
+
+```bash
+python engine/test_extract.py           # 49 checks on reading labels
+python tests/test_check.py              # 75 checks on verdicts, API and game
+python db/test_schema.py                # 13 checks on the database (needs Postgres)
+```
+
+## Three bugs worth knowing about
+
+**The wrong label.** The first FDA result for "lisinopril" was lisinopril +
+hydrochlorothiazide, so one drug's contraindications were filed under the other.
+Each drug now uses its own single-drug label, and combination labels are refused.
+
+**"Minor" meant "I did not understand".** Sentences with no severity word were
+graded minor and allowed. That let warfarin + fluconazole through, because the label
+says "significant increase in prothrombin time" and no usual warning word. Those
+sentences are now `ungraded` and held for a person.
+
+**Labels name groups.** Warfarin's label warns about NSAIDs, not ibuprofen.
+`engine/classes.py` maps the common groups. A group match can hold a prescription
+but never block it.
+
+## Limits
+
+- No pharmacist or physician has reviewed the evidence. The 47 pairs that can block
+  were each read against the label text, and the decisions are in
+  `engine/reviews.json`.
+- "Allow" means the labels we read name no interaction. It does not mean safe.
+- It does not check dose, kidney or liver function, age, pregnancy or conditions.
+- 30 textbook pairs are used as regression tests. They were used to improve the
+  engine, so they are not an accuracy score.
+- Of all pairs between the 223 usable drugs, 12.6% are held and 0.2% blocked. Whether that
+  is the right amount of interruption has not been measured with clinicians.
 
 ## Where the knowledge comes from
 
@@ -119,24 +155,32 @@ Building the structured layer out of that prose is the core technical work.
 - [x] Landing and explanation page
 - [x] Postgres schema — executes clean on a minimal instance
 - [x] 13 database-level safety checks, all passing
-- [x] Evidence quotes verified against live openFDA labels
+- [x] FDA labels ingested for 225 drugs
+- [x] Label prose turned into 3,238 drug pairs, every quote checked word for word
+- [x] The check engine, its local API and the game
 
 **Not built yet**
 
-- [ ] Label ingestion for the ~200 most-prescribed drugs
-- [ ] Prose → structured claim extraction
-- [ ] The check engine itself
+- [ ] Review of the evidence by a pharmacist
+- [ ] Dose, kidney function, age and pregnancy checks
 - [ ] **The benchmark** — how often a frontier model proposes something a label flags
 - [ ] Triage model (needs clinician labels)
-- [ ] Gateway API, MCP server, authentication
+- [ ] Console connected to the engine, MCP server, authentication
 
-The benchmark is the point. Nobody has published that number.
+The benchmark is the point, and it comes next.
 
 ## Repository layout
 
 ```
 docs/ARCHITECTURE.md     infrastructure design, data model, build order
 contracts/README.md      the request/response contract
+engine/ingest.py         downloads FDA labels
+engine/extract.py        label prose to evidence
+engine/review.py         decisions on every "contraindicated" sentence
+engine/check.py          the verdict
+engine/server.py         local API and pages
+data/knowledge.json      the evidence the engine reads
+web/play/                the game
 db/001_schema.sql        Postgres schema
 db/test_schema.py        proves the schema enforces what it claims
 web/index.html           landing and explanation

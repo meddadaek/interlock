@@ -134,6 +134,14 @@ def test_every_blocking_pair_blocks():
                      or ask(p[1], [p[0]])["verdict"] != "block"], [])
 
 
+def test_game_cases():
+    print("\ngame cases agree with the engine")
+    cases = json.loads((ROOT / "web/play/cases.json").read_text(encoding="utf-8"))
+    eq("every case gets the verdict it is filed under",
+       [c["drug"] for c in cases
+        if ask(c["drug"], c["takes"], c.get("allergies", []))["verdict"] != c["verdict"]], [])
+
+
 def test_http():
     print("\nHTTP")
     import server as S

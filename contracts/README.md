@@ -55,6 +55,9 @@ check and discarded.
   "findings": [ /* see below */ ],
   "policy_applied": "default-v1",
   "suppressed_count": 2,
+  "suppressed": [ /* findings the label calls harmless */ ],
+  "holds": [ { "code": "unknown_drug", "text": "..." } ],
+  "not_checked": [ "dose", "pregnancy", "..." ],
   "expires_at": "2026-08-27T18:00:00Z"
 }
 ```
@@ -96,7 +99,14 @@ expand what was suppressed and why.
 **Finding types:** `interaction`, `contraindication`, `allergy`,
 `duplicate_therapy`, `dose_range`, `renal_adjustment`, `age_inappropriate`
 
-**Severity:** `contraindicated` > `major` > `moderate` > `minor`
+**Severity:** `contraindicated` > `major` > `moderate` > `ungraded` > `minor`
+
+`ungraded` means the label names the pair but the sentence has no severity word
+we recognise. It is held, because not understanding a sentence does not make it
+harmless. `minor` is used only when the label reports no meaningful effect.
+
+**Holds** are reasons to stop that do not come from a label sentence: an unknown
+drug, a repeated drug, an allergy. The engine never treats "not known" as safe.
 
 Severity comes from the label. `triage_score` is the learned judgement of whether
 *this clinician, at this site,* would act on it — the two are separate on purpose.

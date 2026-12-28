@@ -140,6 +140,7 @@ def check(proposal: dict, kb: dict) -> dict:
         "findings": [_finding(c) for c in shown],
         "holds": holds,
         "suppressed_count": len(findings) - len(shown),
+        "suppressed": [_finding(c) for c in findings if RANK[c["severity"]] == 0],
         "policy_applied": "default-v1",
         "not_checked": NOT_CHECKED,
     }
