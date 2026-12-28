@@ -250,4 +250,3 @@ ferrous sulfate
 folic acid
 cyanocobalamin
 cholecalciferol
-warfarin sodium

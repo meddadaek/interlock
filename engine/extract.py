@@ -29,9 +29,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import classes
+import review
+
 ROOT = Path(__file__).resolve().parent.parent
 LABELS = ROOT / "data" / "labels"
 OUT = ROOT / "data" / "claims.jsonl"
+KNOWLEDGE = ROOT / "data" / "knowledge.json"   # committed: what the engine reads
 
 # Sections that can yield a drug-drug claim, and the finding type each implies.
 SOURCE_SECTIONS = {
@@ -46,7 +50,8 @@ SOURCE_SECTIONS = {
 SEVERITY_CUES = [
     ("contraindicated", [
         r"\bcontraindicated\b", r"\bmust not be\b", r"\bshould not be (?:used|given|co-?administered)\b",
-        r"\bdo not (?:use|administer|co-?administer)\b",
+        r"\bdo not (?:use|start|administer|co-?administer)\b",
+        r"\bneither\b.{0,80}\bshould be administered\b",
     ]),
     ("major", [
         r"\bavoid\b", r"\bnot recommended\b", r"\bfatal\b", r"\blife-threatening\b",
@@ -164,6 +169,9 @@ NEGATION_CUES = [
     r"\bno dosage adjustment (?:is |was )?(?:required|necessary|needed)\b",
     r"\bnot expected to (?:affect|alter|result)\b",
     r"\bno evidence of\b",
+    r"\bno (?:clinically )?(?:significant|relevant|important|meaningful) (?:effects?|changes?|differences?)\b",
+    r"\bdid not (?:potentiate|have (?:a|any) (?:significant|meaningful))\b",
+    r"\bno dos(?:e|age) adjustments? (?:is|are|was|were) (?:required|necessary|needed)\b",
 ]
 
 
@@ -186,9 +194,10 @@ def asserts_no_interaction(s: str) -> bool:
 # feature; until it exists they are excluded rather than mislabelled.
 HYPERSENSITIVITY_CUES = [
     r"\bhypersensitivity\b",
-    r"\ballergic (?:manifestations?|reactions?)\b",
+    r"\bhypersensitive to\b",
+    r"\ballergic(?:[- ]type)? (?:manifestations?|reactions?)\b",
     r"\bknown sensitivity\b",
-    r"\banaphylactic reactions?\b",
+    r"\banaphylactic (?:reactions?|sensitivity)\b",
     r"\bhistory of (?:allergy|allergic)\b",
 ]
 
@@ -244,11 +253,21 @@ def tidy(s: str) -> str:
 
 
 def grade(sentence: str) -> str:
+    """Strongest cue wins. A sentence with no cue is "ungraded", not "minor".
+
+    The first version called these minor, which let fluconazole + warfarin
+    through: that label describes the danger as a "significant increase in
+    prothrombin time", with none of the usual warning words. Failing to
+    understand a sentence is not evidence that it is harmless.
+    """
     low = sentence.lower()
     for level, cues in SEVERITY_CUES:
         if any(re.search(c, low) for c in cues):
             return level
-    return "minor"
+    # A sentence can report no effect on one drug and a change in another, so
+    # "minor" also needs the absence of any reported change.
+    changed = re.search(r"\b(?:increased|decreased|reduced|elevated|prolonged)\b", low)
+    return "minor" if asserts_no_interaction(sentence) and not changed else "ungraded"
 
 
 def mechanism(sentence: str) -> list[str]:
@@ -274,7 +293,24 @@ def find_partners(sentence: str, vocab: dict, exclude: set[str],
     return list(hits.values())
 
 
+JOINED = re.compile(r"\band\b|[,;/]", re.I)
+
+
+def is_combination_label(rec: dict) -> bool:
+    """True when the label describes a combination but was filed under one drug.
+
+    Everything such a label says is about the pair, so none of it can be
+    credited to a single ingredient. ingest.pick_label() avoids fetching them;
+    this is the second lock, for drugs with no single-ingredient label.
+    """
+    if JOINED.search(rec["query_name"]):
+        return False
+    return any(JOINED.search(g) for g in rec.get("generic_names", []))
+
+
 def extract_from(rec: dict, vocab: dict) -> list[dict]:
+    if is_combination_label(rec):
+        return []
     subject = rec["query_name"]
     exclude = {subject}
     claims = []
@@ -289,20 +325,24 @@ def extract_from(rec: dict, vocab: dict) -> list[dict]:
         for raw in split_sentences(body):
             sentence = tidy(raw)
             if (not is_usable_quote(sentence)
-                    or asserts_no_interaction(sentence)
                     or is_hypersensitivity_claim(sentence)):
                 continue
+            severity = grade(sentence)
             partners = find_partners(sentence, vocab, exclude, self_names)
 
             # A flattened SPL interaction table becomes one enormous "sentence"
             # naming every drug in the table. Rifampin's produced a
             # "contraindicated" rifampin+warfarin claim whose quote was about
-            # telaprevir and hormonal contraceptives. Real prose names a few
-            # drugs at most ("cyclosporine, danazol, or gemfibrozil"); a row
-            # naming this many is a table, and its severity cue belongs to some
-            # other drug entirely.
+            # telaprevir, so its severity word cannot be trusted. The mention
+            # still counts: dropping these rows let warfarin + aspirin through.
             if len(partners) > MAX_PARTNERS_PER_SENTENCE:
-                continue
+                severity = "ungraded"
+
+            named = {p["name"] for p in partners}
+            for drug, wording in classes.members_in(sentence).items():
+                if drug in vocab and drug not in named and drug != subject:
+                    partners.append({"name": drug, "rxcui": vocab[drug]["rxcui"],
+                                     "via_class": wording})
 
             for partner in partners:
                 claims.append({
@@ -311,9 +351,10 @@ def extract_from(rec: dict, vocab: dict) -> list[dict]:
                     "partner": partner["name"],
                     "partner_rxcui": partner["rxcui"],
                     "type": ftype,
-                    "severity": grade(sentence),
+                    "severity": severity,
                     "mechanism": mechanism(sentence),
                     "quote": sentence,
+                    "via_class": partner.get("via_class"),
                     "section": section,
                     "spl_set_id": rec.get("spl_set_id"),
                     "url": rec.get("url"),
@@ -354,23 +395,24 @@ def main() -> int:
     claims = []
     for rec in labels:
         claims.extend(extract_from(rec, vocab))
+    claims = review.apply(claims, review.load())
 
     # Deduplicate on the UNORDERED pair. Both drugs' labels usually describe
     # the same interaction, so (gemfibrozil, simvastatin) and
     # (simvastatin, gemfibrozil) are one clinical fact, not two. Counting them
     # twice would inflate the knowledge base and double-alert the clinician.
     #
-    # Keep the most severe instance; break ties on the longer quote, which in
-    # practice is the one that actually explains the mechanism.
-    rank = {"contraindicated": 3, "major": 2, "moderate": 1, "minor": 0}
+    # Ties go to a sentence that was read, then to one that names the drug rather
+    # than its class, then to the longer quote.
+    rank = {"contraindicated": 4, "major": 3, "moderate": 2, "ungraded": 1, "minor": 0}
+
+    def weight(c: dict) -> tuple:
+        return (rank[c["severity"]], c["reviewed"], not c["via_class"], len(c["quote"]))
+
     best: dict[frozenset, dict] = {}
     for c in claims:
         key = frozenset((c["subject"], c["partner"]))
-        cur = best.get(key)
-        if (cur is None
-                or rank[c["severity"]] > rank[cur["severity"]]
-                or (rank[c["severity"]] == rank[cur["severity"]]
-                    and len(c["quote"]) > len(cur["quote"]))):
+        if key not in best or weight(c) > weight(best[key]):
             best[key] = c
     deduped = list(best.values())
 
@@ -390,6 +432,18 @@ def main() -> int:
         for c in deduped:
             f.write(json.dumps(c, ensure_ascii=False) + "\n")
 
+    KNOWLEDGE.write_text(json.dumps({
+        "drugs": {r["query_name"]: {"rxcui": r.get("rxcui"),
+                                    "aliases": sorted(aliases_of(r["query_name"], vocab)
+                                                      - {r["query_name"]})}
+                  for r in labels},
+        "no_claims_from": sorted(r["query_name"] for r in labels
+                                 if is_combination_label(r)),
+        "claims": deduped,
+    }, ensure_ascii=False, indent=0), encoding="utf-8")
+
+    unread = [c for c in deduped if c["severity"] == "contraindicated" and not c["reviewed"]]
+    print(f"unread contraindicated  {len(unread)}")
     sev = Counter(c["severity"] for c in deduped)
     typ = Counter(c["type"] for c in deduped)
     print(f"raw claims        {len(claims)}")

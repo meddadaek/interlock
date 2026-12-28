@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 import extract as X
+import ingest as I
 
 PASS, FAIL = [], []
 
@@ -183,9 +184,21 @@ def test_severity():
           "major")
     check("'monitor' is moderate",
           X.grade("During initiation, monitor digoxin levels."), "moderate")
-    check("no cue defaults to minor",
+    check("no cue is ungraded, never minor",
           X.grade("Both agents are eliminated primarily by the renal route somehow."),
-          "minor")
+          "ungraded")
+    check("fluconazole + warfarin is not waved through as minor",
+          X.grade("Warfarin: There was a significant increase in prothrombin time response "
+                  "following oral fluconazole 200 mg."), "ungraded")
+    check("'do not start' is a prohibition",
+          X.grade("Do not start bupropion in a patient treated with linezolid."), "contraindicated")
+    check("the label saying 'no significant effect' is minor",
+          X.grade("No significant effect of levofloxacin on cyclosporine was detected."), "minor")
+    check("a mixed sentence is not minor",
+          X.grade("It decreased exposure to levonorgestrel but did not affect the other hormone."),
+          "ungraded")
+    check("a warning beats 'did not affect' in the same sentence",
+          X.grade("Warfarin did not affect levels, but bleeding was fatal in some cases."), "major")
 
 
 # ---------------------------------------------------------------- sentences
@@ -224,9 +237,50 @@ def test_verbatim_guarantee():
     check("paraphrased quote is rejected", X.verify_quotes(bad, labels), (0, 1))
 
 
+def test_combination_labels():
+    print("\ncombination labels -- evidence must belong to the drug it is filed under")
+
+    # The first openFDA hit for "lisinopril" was lisinopril + hydrochlorothiazide,
+    # so hydrochlorothiazide inherited ACE-inhibitor contraindications.
+    combo = {"query_name": "hydrochlorothiazide", "rxcui": "5487",
+             "generic_names": ["LISINOPRIL AND HYDROCHLOROTHIAZIDE"],
+             "sections": {"contraindications":
+                          "Do not administer this product within 36 hours of "
+                          "switching to or from sacubitril therapy in any patient."}}
+    single = {"query_name": "sacubitril", "rxcui": "1656328",
+              "generic_names": ["SACUBITRIL"], "sections": {}}
+    vocab = X.build_vocab([combo, single])
+    check("combination label detected", X.is_combination_label(combo), True)
+    check("single-drug label is not", X.is_combination_label(single), False)
+    check("a drug that is itself a combination is fine",
+          X.is_combination_label({"query_name": "carbidopa and levodopa",
+                                  "generic_names": ["CARBIDOPA AND LEVODOPA"]}), False)
+    check("no claims are taken from the wrong label", X.extract_from(combo, vocab), [])
+
+    label = lambda *subs: {"openfda": {"substance_name": list(subs)}}
+    two, one = label("LISINOPRIL", "HYDROCHLOROTHIAZIDE"), label("LISINOPRIL")
+    check("ingest prefers the single-ingredient label",
+          I.pick_label("lisinopril", [two, one]) is one, True)
+    check("ingest keeps a combination when that is what was asked for",
+          I.pick_label("carbidopa and levodopa", [two]) is two, True)
+
+
+def test_allergy_wording():
+    print("\nallergy wording -- three phrasings that slipped through")
+    for s in [
+        "Ibuprofen tablets should not be given to patients who have experienced "
+        "asthma, urticaria, or allergic-type reactions after taking aspirin or other NSAIDs.",
+        "Folic acid is contraindicated in those with anaphylactic sensitivity to folic acid.",
+        "Lisinopril tablets are contraindicated in patients who are hypersensitive to "
+        "any component of this product.",
+    ]:
+        check(f"allergy, not interaction: {s[:38]}...", X.is_hypersensitivity_claim(s), True)
+
+
 def main() -> int:
     for fn in (test_negation, test_vocab_combination_products, test_quote_quality,
-               test_hypersensitivity_vs_interaction, test_table_row_rejection, test_severity, test_sentence_splitting, test_verbatim_guarantee):
+               test_hypersensitivity_vs_interaction, test_table_row_rejection, test_severity, test_sentence_splitting,
+               test_verbatim_guarantee, test_combination_labels, test_allergy_wording):
         fn()
 
     total = len(PASS) + len(FAIL)

@@ -104,17 +104,42 @@ def resolve_rxcui(name: str) -> str | None:
     return cands[0].get("rxcui") if cands else None
 
 
-def fetch_label(name: str) -> dict | None:
-    """Prefer a label whose interactions section exists; fall back to any."""
-    q = urllib.parse.quote(f'openfda.generic_name:"{name}"')
+def pick_label(name: str, results: list[dict]) -> dict | None:
+    """Prefer a label for this drug alone.
 
-    for search in (f"{q}+AND+_exists_:drug_interactions", q):
-        data = get_json(f"{OPENFDA}?search={search}&limit=1")
-        results = (data or {}).get("results") or []
-        if results:
-            return results[0]
+    A search for "lisinopril" also returns lisinopril + hydrochlorothiazide.
+    Taking the first hit filed one drug's contraindications under the other.
+    """
+    if not results:
+        return None
+    if " and " in name:
+        return results[0]
+    for r in results:
+        if len(r.get("openfda", {}).get("substance_name") or []) == 1:
+            return r
+    return results[0]
+
+
+def fetch_label(name: str) -> dict | None:
+    """Exact single-drug name first, then any label that mentions the drug.
+
+    Within each search, prefer a label whose interactions section exists.
+    """
+    q = urllib.parse.quote(f'openfda.generic_name:"{name}"')
+    exact = urllib.parse.quote(f'openfda.generic_name.exact:"{name.upper()}"')
+
+    fallback = None
+    for search in (f"{exact}+AND+_exists_:drug_interactions",
+                   f"{q}+AND+_exists_:drug_interactions", exact, q):
+        data = get_json(f"{OPENFDA}?search={search}&limit=25")
+        label = pick_label(name, (data or {}).get("results") or [])
+        if label:
+            single = len(label.get("openfda", {}).get("substance_name") or []) == 1
+            if single or " and " in name:
+                return label
+            fallback = fallback or label
         time.sleep(PAUSE)
-    return None
+    return fallback
 
 
 def clean(text: str) -> str:

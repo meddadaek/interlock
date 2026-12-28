@@ -4,6 +4,7 @@
 # and it would otherwise dominate the diff on every run.
 data/labels/
 data/claims.jsonl
+# data/knowledge.json IS committed: the check engine reads it.
 data/ingest.log
 
 __pycache__/
