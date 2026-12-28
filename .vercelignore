@@ -1,0 +1,7 @@
+data/labels
+data/claims.jsonl
+db
+docs
+tests
+.git
+.claude

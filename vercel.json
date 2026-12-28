@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": "web",
+  "functions": {
+    "api/*.py": { "includeFiles": "{engine/*.py,engine/reviews.json,data/knowledge.json}", "maxDuration": 10 }
+  },
+  "rewrites": [
+    { "source": "/v1/proposals", "destination": "/api/proposals" },
+    { "source": "/v1/drugs", "destination": "/api/drugs" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "X-Frame-Options", "value": "DENY" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+    ] }
+  ]
+}

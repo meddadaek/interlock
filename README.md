@@ -7,6 +7,8 @@
 Open-source safety layer that intercepts clinical AI agent actions, checks them
 against drug-label evidence, and escalates only what a clinician must actually decide.
 
+**[Play the pharmacist](https://interlock-game.vercel.app/play/)**
+
 ![status](https://img.shields.io/badge/Status-Prototype-A3FF12?style=for-the-badge&labelColor=111111&color=A3FF12)
 ![python](https://img.shields.io/badge/Python-111111?style=for-the-badge&logo=python&logoColor=3776AB)
 ![postgres](https://img.shields.io/badge/PostgreSQL-111111?style=for-the-badge&logo=postgresql&logoColor=4169E1)
@@ -179,6 +181,7 @@ engine/extract.py        label prose to evidence
 engine/review.py         decisions on every "contraindicated" sentence
 engine/check.py          the verdict
 engine/server.py         local API and pages
+api/                     the same API when hosted on Vercel
 data/knowledge.json      the evidence the engine reads
 web/play/                the game
 db/001_schema.sql        Postgres schema

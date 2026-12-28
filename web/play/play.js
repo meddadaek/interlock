@@ -170,6 +170,6 @@ document.addEventListener('keydown', e => {
   if (b) main.querySelector(`.stamps [data-v=${b}]`)?.click();
 });
 
-Promise.all([fetch('cases.json').then(r => r.json()), fetch('/v1/drugs').then(r => r.json())])
+Promise.all([fetch('/play/cases.json').then(r => r.json()), fetch('/v1/drugs').then(r => r.json())])
   .then(([c, d]) => { cases = c; drugs = d.drugs; start(); })
   .catch(() => show(el('p', { class: 'err', role: 'alert' }, 'The engine is not running. Start it with: python engine/server.py')));
